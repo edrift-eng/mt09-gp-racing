@@ -98,6 +98,7 @@ public final class HudView extends View {
         synchronized (game) {
             switch (game.phase) {
                 case SPLASH: drawSplash(c, t); break;
+                case INTRO: drawIntro(c); break;
                 case MENU: drawMenu(c, t); break;
                 case CINEMATIC: drawWeatherFx(c, t); drawCinematic(c); drawControls(c); break;
                 case COUNTDOWN: drawWeatherFx(c, t); drawHud(c); drawCountdown(c); drawControls(c); break;
@@ -366,6 +367,17 @@ public final class HudView extends View {
     }
 
     // ---------------------------------------------------------------- splash
+    /** Intro montage runs in a VideoView above the HUD (MainActivity);
+     *  this is only the fail-soft backdrop if it never appears. */
+    private void drawIntro(Canvas c) {
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0xFF000000);
+        c.drawRect(0, 0, w, h, paint);
+        text(c, "TAP TO SKIP", w - 4f * u, h - 6f * u, 3.6f * u,
+                0xCCFFFFFF, Paint.Align.RIGHT, true, false);
+        drawVersion(c);
+    }
+
     private void drawSplash(Canvas c, float t) {
         // dark moody gradient + rising-sun disc + speed lines
         for (int i = 0; i < 24; i++) {
@@ -441,7 +453,7 @@ public final class HudView extends View {
         text(c, "Phillip Island  •  Mugello  •  Silverstone  •  Laguna Seca",
                 w / 2, h * 0.945f, 3f * u, 0xCCFFFFFF, Paint.Align.CENTER, false, false);
         drawVersion(c);
-        if (t > 4.5f) { game.phase = GameState.Phase.MENU; game.phaseTime = 0; }
+        if (t > 4.5f) { game.phase = com.edrift.mt09gp.game.IntroModel.afterSplash(game.introEnabled); game.phaseTime = 0; }
     }
 
     // ------------------------------------------------------------------ menu
@@ -737,9 +749,11 @@ public final class HudView extends View {
                     : "TRACK LIMITS: STRICT")
                     + (game.cornerFeedbackEnabled ? " + GRADES" : ""),
             game.weatherFxEnabled ? "WEATHER FX (RAIN/GLARE): ON"
-                    : "WEATHER FX (RAIN/GLARE): OFF"};
+                    : "WEATHER FX (RAIN/GLARE): OFF",
+            game.introEnabled ? "INTRO VIDEO: ON"
+                    : "INTRO VIDEO: OFF"};
         for (int i = 0; i < rows.length; i++)
-            button(c, MenuLayout.overlayRow(w, h, i, 6),
+            button(c, MenuLayout.overlayRow(w, h, i, 7),
                     rows[i] + "  \u25B8", false, false);
     }
 
@@ -1380,7 +1394,15 @@ public final class HudView extends View {
             switch (game.phase) {
                 case SPLASH:
                     if (action == MotionEvent.ACTION_DOWN) {
-                        game.phase = GameState.Phase.MENU; game.phaseTime = 0;
+                        game.phase = com.edrift.mt09gp.game.IntroModel
+                                .afterSplash(game.introEnabled);
+                        game.phaseTime = 0;
+                    }
+                    return true;
+                case INTRO:
+                    if (action == MotionEvent.ACTION_DOWN) {
+                        game.phase = GameState.Phase.MENU;
+                        game.phaseTime = 0;
                     }
                     return true;
                 case MENU:
@@ -1565,7 +1587,7 @@ public final class HudView extends View {
                 if (listener != null) listener.onSettingsChanged();
                 return;
             }
-            int rowCount = showSettings ? 6 : 5;
+            int rowCount = showSettings ? 7 : 5;
             for (int i = 0; i < rowCount; i++) {
                 if (!MenuLayout.in(x, y,
                         MenuLayout.overlayRow(w, h, i, rowCount))) continue;
@@ -1587,6 +1609,8 @@ public final class HudView extends View {
                     else if (i == 3) game.rewindEnabled = !game.rewindEnabled;
                     else if (i == 5) game.weatherFxEnabled =
                             !game.weatherFxEnabled;
+                    else if (i == 6) game.introEnabled =
+                            !game.introEnabled;
                     else {
                         if (game.generousLimits && game.cornerFeedbackEnabled)
                             game.cornerFeedbackEnabled = false;

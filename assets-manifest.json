@@ -1,6 +1,6 @@
 {
- "version": "1.9.30",
- "source_commit": "9886223",
+ "version": "1.9.31",
+ "source_commit": "fb8e494",
  "files": [
   {
    "path": "app/src/main/assets/engine/akra_blip.ogg",
@@ -778,6 +778,14 @@
    "sha256": "2b78faa765c42628d40e04f8bb8bb2a5db6eaa8f2743883bce208b4cf4ae27ef",
    "parts": [
     "app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png.b64"
+   ]
+  },
+  {
+   "path": "app/src/main/res/raw/mt09_evolution.mp4",
+   "size": 2376529,
+   "sha256": "5da73c27b041f5c5a588ad17cfd38faa8319d9e4ccbf7de0bc9405e0f1deff59",
+   "parts": [
+    "app/src/main/res/raw/mt09_evolution.mp4.b64"
    ]
   },
   {

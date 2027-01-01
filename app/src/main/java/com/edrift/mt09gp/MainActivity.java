@@ -44,6 +44,10 @@ public final class MainActivity extends Activity implements SensorEventListener,
     private final Handler handler = new Handler(Looper.getMainLooper());
     private GameState.Phase lastPhase = GameState.Phase.SPLASH;
     private boolean musicOn = false, engineOn = false;
+    // v1.9.31 intro montage (splash -> video -> menu, tap to skip).
+    private FrameLayout introBox;
+    private com.edrift.mt09gp.ui.IntroVideoView introVideo;
+    private boolean introPlaying = false, introDone = false;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -91,6 +95,7 @@ public final class MainActivity extends Activity implements SensorEventListener,
         game.gyroDeadzone = prefs.getFloat("gyroDead", 0.04f);
         game.perfHudEnabled = prefs.getBoolean("perfHud", false);
         game.weatherFxEnabled = prefs.getBoolean("weatherFx", true);
+        game.introEnabled = prefs.getBoolean("introVideo", true);
         game.rewindEnabled = prefs.getBoolean("rewind", true);
         game.generousLimits = prefs.getBoolean("generousLimits", true);
         game.cornerFeedbackEnabled = prefs.getBoolean("cornerFeedback", true);
@@ -155,6 +160,10 @@ public final class MainActivity extends Activity implements SensorEventListener,
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.addView(hud, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        introBox = buildIntroBox();
+        introBox.setVisibility(View.GONE);
+        root.addView(introBox, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
         audio = new AudioEngine(this);
@@ -174,6 +183,94 @@ public final class MainActivity extends Activity implements SensorEventListener,
                 gravitySensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
         }
         handler.post(audioLoop);
+    }
+
+    /** Black letterbox box + centred 9:16 video + SKIP/version labels.
+     *  Tap anywhere skips; any decode error falls through to menu. */
+    private FrameLayout buildIntroBox() {
+        FrameLayout box = new FrameLayout(this);
+        box.setBackgroundColor(0xFF000000);
+        introVideo = new com.edrift.mt09gp.ui.IntroVideoView(this);
+        FrameLayout.LayoutParams vp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT);
+        vp.gravity = android.view.Gravity.CENTER;
+        box.addView(introVideo, vp);
+        android.widget.TextView skip = new android.widget.TextView(this);
+        skip.setText("TAP TO SKIP \u25B8");
+        skip.setTextColor(0xCCFFFFFF);
+        skip.setTextSize(15f);
+        skip.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        skip.setPadding(28, 18, 28, 18);
+        FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT);
+        sp.gravity = android.view.Gravity.BOTTOM
+                | android.view.Gravity.END;
+        box.addView(skip, sp);
+        android.widget.TextView ver = new android.widget.TextView(this);
+        try {
+            ver.setText("v" + getPackageManager().getPackageInfo(
+                    getPackageName(), 0).versionName);
+        } catch (Exception ignored) { ver.setText(""); }
+        ver.setTextColor(0xCCFFFFFF);
+        ver.setTextSize(13f);
+        ver.setPadding(28, 18, 28, 18);
+        FrameLayout.LayoutParams vpp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT);
+        vpp.gravity = android.view.Gravity.BOTTOM
+                | android.view.Gravity.START;
+        box.addView(ver, vpp);
+        box.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { finishIntro(); }
+        });
+        return box;
+    }
+
+    private void startIntro() {
+        if (introPlaying || introDone) return;
+        introPlaying = true;
+        try {
+            introBox.setVisibility(View.VISIBLE);
+            introVideo.setVideoURI(android.net.Uri.parse(
+                    "android.resource://" + getPackageName()
+                            + "/" + R.raw.mt09_evolution));
+            introVideo.setOnCompletionListener(
+                    new android.media.MediaPlayer.OnCompletionListener() {
+                        public void onCompletion(
+                                android.media.MediaPlayer mp) {
+                            finishIntro();
+                        }
+                    });
+            introVideo.setOnErrorListener(
+                    new android.media.MediaPlayer.OnErrorListener() {
+                        public boolean onError(
+                                android.media.MediaPlayer mp,
+                                int what, int extra) {
+                            finishIntro(); // fail soft to menu
+                            return true;
+                        }
+                    });
+            introVideo.start();
+        } catch (Exception e) {
+            finishIntro();
+        }
+    }
+
+    private void finishIntro() {
+        introDone = true;
+        introPlaying = false;
+        try {
+            if (introVideo != null) introVideo.stopPlayback();
+        } catch (Exception ignored) {}
+        if (introBox != null) introBox.setVisibility(View.GONE);
+        synchronized (game) {
+            if (game.phase == GameState.Phase.INTRO) {
+                game.phase = GameState.Phase.MENU;
+                game.phaseTime = 0;
+            }
+        }
     }
 
     private void hideSystemUi() {
@@ -257,6 +354,7 @@ public final class MainActivity extends Activity implements SensorEventListener,
                     .putFloat("gyroDead", game.gyroDeadzone)
                     .putBoolean("perfHud", game.perfHudEnabled)
                     .putBoolean("weatherFx", game.weatherFxEnabled)
+                    .putBoolean("introVideo", game.introEnabled)
                     .putString("progression", game.progression.encode())
                     .putBoolean("rewind", game.rewindEnabled)
                     .putBoolean("generousLimits", game.generousLimits)
@@ -521,12 +619,15 @@ public final class MainActivity extends Activity implements SensorEventListener,
                     else vibrate(30, 140);
                 }
                 GameState.Phase phase = game.phase;
+                if (phase == GameState.Phase.INTRO) startIntro();
+                else if (introPlaying) finishIntro();
                 if (phase != lastPhase) {
                     if (phase == GameState.Phase.COUNTDOWN) calibPending = true;
                     lastPhase = phase;
                 }
                 boolean wantMusic = game.musicEnabled
-                        && phase != GameState.Phase.SPLASH;
+                        && phase != GameState.Phase.SPLASH
+                        && phase != GameState.Phase.INTRO;
                 boolean wantEngine = phase != GameState.Phase.PHOTO
                         && phase != GameState.Phase.REPLAY
                         && (phase == GameState.Phase.CINEMATIC
@@ -575,6 +676,9 @@ public final class MainActivity extends Activity implements SensorEventListener,
     @Override protected void onResume() {
         super.onResume();
         glView.onResume();
+        if (introPlaying && introVideo != null) {
+            try { introVideo.start(); } catch (Exception ignored) {}
+        }
         hideSystemUi();
         if (sensorManager != null && gravitySensor != null) {
             sensorManager.registerListener(this, gravitySensor, SensorManager.SENSOR_DELAY_GAME);
@@ -584,6 +688,9 @@ public final class MainActivity extends Activity implements SensorEventListener,
     @Override protected void onPause() {
         super.onPause();
         glView.onPause();
+        if (introPlaying && introVideo != null) {
+            try { introVideo.pause(); } catch (Exception ignored) {}
+        }
         if (sensorManager != null) sensorManager.unregisterListener(this);
         synchronized (game) {
             if (game.phase == GameState.Phase.RACE) game.phase = GameState.Phase.PAUSED;
@@ -596,6 +703,9 @@ public final class MainActivity extends Activity implements SensorEventListener,
 
     @Override protected void onDestroy() {
         handler.removeCallbacks(audioLoop);
+        try {
+            if (introVideo != null) introVideo.stopPlayback();
+        } catch (Exception ignored) {}
         if (audio != null) audio.release();
         super.onDestroy();
     }

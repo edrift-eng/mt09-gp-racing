@@ -3642,6 +3642,48 @@ public class HeadlessTest {
                 check(false, "v1.9.29 tests readable: " + e);
             }
         }
+
+        // v1.9.31 intro montage: splash -> video -> menu.
+        {
+            check(com.edrift.mt09gp.game.IntroModel.afterSplash(true)
+                            == GameState.Phase.INTRO
+                    && com.edrift.mt09gp.game.IntroModel.afterSplash(false)
+                            == GameState.Phase.MENU,
+                    "v1.9.31 splash to intro/menu by setting");
+            float[][] screens = {{2208, 1840}, {2400, 1080},
+                    {1080, 2400}, {1920, 1080}};
+            boolean fit = true;
+            for (float[] sc : screens) {
+                float[] ir = com.edrift.mt09gp.game.IntroModel
+                        .fitRect(sc[0], sc[1]);
+                fit &= ir[0] >= -0.01f && ir[1] >= -0.01f
+                        && ir[0] + ir[2] <= sc[0] + 0.01f
+                        && ir[1] + ir[3] <= sc[1] + 0.01f
+                        && Math.abs(ir[2] / ir[3] - 540f / 960f) < 0.001f
+                        && (Math.abs(ir[2] - sc[0]) < 0.01f
+                                || Math.abs(ir[3] - sc[1]) < 0.01f);
+            }
+            check(fit, "v1.9.31 intro letterbox fit no stretch");
+            try {
+                String main = new String(java.nio.file.Files.readAllBytes(
+                        java.nio.file.Paths.get("app/src/main/java/com/"
+                                + "edrift/mt09gp/MainActivity.java")), "UTF-8");
+                String hud = new String(java.nio.file.Files.readAllBytes(
+                        java.nio.file.Paths.get("app/src/main/java/com/"
+                                + "edrift/mt09gp/ui/HudView.java")), "UTF-8");
+                java.io.File vid = new java.io.File(
+                        "app/src/main/res/raw/mt09_evolution.mp4");
+                check(main.contains("R.raw.mt09_evolution")
+                                && main.contains("TAP TO SKIP")
+                                && main.contains("finishIntro()")
+                                && hud.contains("INTRO VIDEO: ON")
+                                && vid.isFile() && vid.length() > 1000000
+                                && vid.length() < 4000000,
+                        "v1.9.31 intro video packaged + skip + toggle");
+            } catch (Exception e) {
+                check(false, "v1.9.31 wiring readable: " + e);
+            }
+        }
         System.out.println(failures == 0 ? "ALL PASS" : failures + " FAILURES");
         if (failures > 0) System.exit(1);
     }

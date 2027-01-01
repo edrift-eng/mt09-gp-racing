@@ -5,8 +5,6 @@ No WebView, no game-engine export: a custom Java + OpenGL ES 3 engine,
 native sensor steering, fully synthesised CP3 engine audio, and a packaged
 Eurobeat soundtrack rendered offline as audio files.
 
-> Clone note: binary assets are stored base64 (see ASSETS.md). After cloning run `python3 decode-assets.py` to restore them.
-
 ## Circuits
 
 - **Phillip Island** (Australia) — OSM-derived centreline/elevation/coastline,
@@ -1488,3 +1486,21 @@ impact anything in a short 3 lap race"
   dash detail only.
 
 Headless tests: 2,608 PASS.
+
+## v1.9.31 (versionCode 50) — intro montage video
+
+Justin: "Add in the video montage I just created in the other chat.
+It should display after the splash screen loads and before the menu
+displays"
+
+- MT-09 evolution montage (22.6 s, Gen 1-4) plays after the splash
+  and before the menu. Source 720x1280/8.4 MB optimised to
+  540x960 H.264 + AAC, 2.3 MB, packaged as res/raw.
+- Tap anywhere / TAP TO SKIP skips; decode error falls soft to the
+  menu; pause/resume follows the activity lifecycle; menu music
+  starts only after the intro; version label shown.
+- 9:16 picture letterboxed (never stretched) on Fold inner,
+  landscape and portrait. Settings toggle INTRO VIDEO (default on,
+  persisted).
+
+Headless tests: 2,611 PASS.
