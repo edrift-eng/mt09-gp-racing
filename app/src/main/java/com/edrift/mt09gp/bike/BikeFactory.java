@@ -199,18 +199,38 @@ public final class BikeFactory {
      * Gen2 slanted eye outline (v1.9.33 reference rework;
      * v1.9.34 Justin: "the same height across the length of
      * each side instead of tapered and taller towards the
-     * centre"). Top and bottom edges are parallel, so the
-     * vertical height is a uniform 85 mm (pre-scale) from the
-     * centre nose to the outer corner — no taper. In pre-scale
-     * (v1.8.5) coordinates; the assembly still scales to 2/3
-     * about the lamp anchor. Rows {x, y} for side (-1/+1),
-     * ordered inner-top, outer-top, outer-bottom, inner-bottom.
+     * centre"; v1.9.35 Justin: "each side of the headlight
+     * tilts in like a gentle v shape"). Top and bottom edges
+     * are parallel, so the vertical height is a uniform 85 mm
+     * (pre-scale) from the centre nose to the outer corner —
+     * no taper — and the whole eye tilts so its inner end sits
+     * 19 mm (pre-scale) lower than its outer end: the pair
+     * forms a gentle V. In pre-scale (v1.8.5) coordinates; the
+     * assembly still scales to 2/3 about the lamp anchor.
+     * Rows {x, y} for side (-1/+1), ordered inner-top,
+     * outer-top, outer-bottom, inner-bottom.
      */
     public static float[][] gen2EyeOutline(int side) {
         float s = side < 0 ? -1f : 1f;
         return new float[][]{
-                {s * 0.038f, 0.958f}, {s * 0.195f, 0.939f},
-                {s * 0.195f, 0.854f}, {s * 0.038f, 0.873f}};
+                {s * 0.038f, 0.939f}, {s * 0.195f, 0.958f},
+                {s * 0.195f, 0.873f}, {s * 0.038f, 0.854f}};
+    }
+
+    /**
+     * Gen3 side DRL path (v1.9.35, Justin: "the side drl
+     * tilt in like a v shape"): each near-vertical DRL pipe
+     * leans so its lower end sits closer to the centreline
+     * than its upper end, the pair converging downward into
+     * a gentle V either side of the projector. Eyebrows stay
+     * removed (v1.9.34). Rows {x, y} bottom, mid, top for
+     * side (-1/+1), pre-scale coordinates.
+     */
+    public static float[][] gen3DrlPath(int side) {
+        float s = side < 0 ? -1f : 1f;
+        return new float[][]{
+                {s * 0.080f, 0.828f}, {s * 0.097f, 0.905f},
+                {s * 0.114f, 0.982f}};
     }
 
     /** Per-vertex material codes encoded in UV.y for the renderer. */
@@ -2392,7 +2412,8 @@ public final class BikeFactory {
             // v1.9.33 rework from Justin's reference photos: wide
             // angular black mask covering the forks, twin slanted
             // eyes (uniform height inner-to-outer since v1.9.34,
-            // no taper) with recessed projectors, a ribbed
+            // no taper; tilted into a gentle V since v1.9.35,
+            // inner ends lower) with recessed projectors, a ribbed
             // DRL strip under each eye, a bolted central nose/brow
             // panel pointed between the eyes, and lower side
             // winglet fins. Prior directions kept: assembly at
@@ -2418,41 +2439,41 @@ public final class BikeFactory {
                 b.extrudeXY(scaleOutline(eye, 0.92f), -0.634f,
                         0.008f, MeshBuilder.shade(pal.chrome, 0.72f));
                 // Reflector slats: uniform height, centres on
-                // the eye centreline (v1.9.34, no taper).
+                // the V-tilted eye centreline (v1.9.35).
                 for (int i = 0; i < 3; i++) {
                     b.boxRot(side * (0.062f + i * 0.052f),
-                            0.912f - i * 0.006f, -0.640f,
+                            0.899f + i * 0.0063f, -0.640f,
                             0.016f, 0.070f, 0.008f,
-                            0f, 0f, side * -14f,
+                            0f, 0f, side * 14f,
                             MeshBuilder.shade(pal.chrome,
                                     0.62f + i * 0.14f));
                 }
                 // Main projector + smaller outer LED block,
-                // centred on the uniform-height eye.
-                projector(b, d, pal, side * 0.108f, 0.907f, 0.041f);
+                // centred on the V-tilted eye centreline.
+                projector(b, d, pal, side * 0.108f, 0.905f, 0.041f);
                 b.setMaterial(MATERIAL_EMISSIVE_HEADLIGHT);
-                ellSmall(b, d, side * 0.172f, 0.900f, -0.634f,
+                ellSmall(b, d, side * 0.172f, 0.913f, -0.634f,
                         0.016f, 0.013f, 0.012f, drl);
                 // Angular black eyebrow ridge over the eye,
                 // parallel to its top edge (reference mask brow,
                 // not the removed grey arch).
                 b.setMaterial(MATERIAL_BLACK_PLASTIC);
-                b.boxRot(side * 0.118f, 0.960f, -0.618f,
+                b.boxRot(side * 0.118f, 0.961f, -0.618f,
                         0.175f, 0.018f, 0.026f,
-                        0f, 0f, side * -7f, pal.black);
+                        0f, 0f, side * 7f, pal.black);
                 // Ribbed DRL strip under the eye, parallel to
                 // its bottom edge: emissive bar with dark
                 // diffuser ribs across it.
                 b.setMaterial(MATERIAL_EMISSIVE_HEADLIGHT);
-                b.boxRot(side * 0.112f, 0.836f, -0.630f,
+                b.boxRot(side * 0.112f, 0.844f, -0.630f,
                         0.148f, 0.017f, 0.014f,
-                        0f, 0f, side * -7f, drl);
+                        0f, 0f, side * 7f, drl);
                 b.setMaterial(MATERIAL_BLACK_PLASTIC);
                 for (int i = 0; i < 7; i++) {
                     float fx = 0.048f + i * 0.021f;
-                    b.boxRot(side * fx, 0.836f - (fx - 0.112f) * 0.121f,
+                    b.boxRot(side * fx, 0.844f + (fx - 0.112f) * 0.121f,
                             -0.638f, 0.004f, 0.015f, 0.006f,
-                            0f, 0f, side * -7f, 0xFF3A4048);
+                            0f, 0f, side * 7f, 0xFF3A4048);
                 }
                 // Lower side winglet fin at the mask's outer edge.
                 float[][] winglet = {
@@ -2492,17 +2513,16 @@ public final class BikeFactory {
                     0f, -15f, 0f, pal.black);
             b.setMaterial(MATERIAL_BLACK_PLASTIC);
         } else if (gen == GEN3) {
-            // Cyclops projector + vertical DRL pipes. Eyebrows
-            // removed (v1.9.34, Justin: "Remove the eye brows
-            // on the gen 3 headlight"): the upper wing DRL
-            // pipes and the brow panel above the lamp are gone;
-            // projector, vertical DRLs and cheeks unchanged.
+            // Cyclops projector + side DRL pipes tilted in
+            // like a gentle V (v1.9.35). Eyebrows removed
+            // (v1.9.34, Justin: "Remove the eye brows on the
+            // gen 3 headlight"): the upper wing DRL pipes and
+            // the brow panel above the lamp are gone;
+            // projector and cheeks unchanged.
             projector(b, d, pal, 0f, 0.905f, 0.060f);
             for (int side = -1; side <= 1; side += 2) {
                 b.setMaterial(MATERIAL_EMISSIVE_HEADLIGHT);
-                b.lightPipeXY(new float[][]{
-                        {side * 0.104f, 0.828f}, {side * 0.098f, 0.905f},
-                        {side * 0.104f, 0.982f}},
+                b.lightPipeXY(gen3DrlPath(side),
                         -0.636f, 0.0105f, drl, d.tube);
                 cowl.setMaterial(MATERIAL_PAINT);
                 float[][] cheek = {

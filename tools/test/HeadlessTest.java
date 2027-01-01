@@ -872,15 +872,15 @@ public class HeadlessTest {
             check(gen == 2
                             ? Math.abs((eMaxX - eMinX) - 0.250667f) < 0.001f
                                     && Math.abs((eMaxY - eMinY)
-                                            - 0.078650f) < 0.001f
+                                            - 0.071983f) < 0.001f
                                     && bike.triangleCount()
                                             == 64776 + 116 + 1486 - 48
                             : gen == 3
-                            // v1.9.34 eyebrows removed: emissive
+                            // v1.9.35 V-tilt DRLs (eyebrows removed v1.9.34): emissive
                             // cluster is projector + vertical DRLs.
-                            ? Math.abs((eMaxX - eMinX) - 0.152624f) < 0.001f
+                            ? Math.abs((eMaxX - eMinX) - 0.165671f) < 0.001f
                                     && Math.abs((eMaxY - eMinY)
-                                            - 0.103754f) < 0.001f
+                                            - 0.105685f) < 0.001f
                                     && bike.triangleCount()
                                             == v185Lod0Tris[2] + 2256 - 156
                             : gen == 4
@@ -956,6 +956,9 @@ public class HeadlessTest {
                         // Gen3 eyebrows removed.
                         - (gen == 2 ? new int[]{48, 48, 28}[lod] : 0)
                         - (gen == 3 ? new int[]{156, 120, 20}[lod] : 0)
+                        // v1.9.35 V-tilt tube tessellation (lod2).
+                        + (gen == 2 && lod == 2 ? 10 : 0)
+                        - (gen == 3 && lod == 2 ? 8 : 0)
                         + (lod == 0 ? new int[]{3656, 116, 2256, 0}[gen - 1] : 0);
                 check(tris == expected,
                         "v1.8.7 gen" + gen + " lod" + lod + " tris="
@@ -997,7 +1000,7 @@ public class HeadlessTest {
             }
             check(emissVerts == 892
                             && Math.abs((eMaxX - eMinX) - 0.250667f) < 0.001f
-                            && Math.abs((eMaxY - eMinY) - 0.078650f) < 0.001f
+                            && Math.abs((eMaxY - eMinY) - 0.071983f) < 0.001f
                             && GenerationRegistry.entry(2).positionLights
                                     .contains("removed at user direction"),
                     "v1.8.7 gen2 arches/circles absent emissVerts="
@@ -3834,6 +3837,31 @@ public class HeadlessTest {
                             && GenerationRegistry.entry(3).positionLights
                                     .contains("eyebrow pipes removed"),
                     "v1.9.34 gen3 eyebrows removed");
+            // v1.9.35: Gen2 eyes tilt in like a gentle V (inner
+            // ends lower than outer, uniform height kept);
+            // Gen3 side DRLs tilt in like a V (lower ends
+            // closer to centre than upper ends), mirrored.
+            float innerMidY = (eyeR[0][1] + eyeR[3][1]) / 2f;
+            float outerMidY = (eyeR[1][1] + eyeR[2][1]) / 2f;
+            float[][] drlR = BikeFactory.gen3DrlPath(1);
+            float[][] drlL = BikeFactory.gen3DrlPath(-1);
+            boolean drlMirror = true;
+            for (int i = 0; i < drlR.length; i++)
+                drlMirror &= Math.abs(drlR[i][0] + drlL[i][0]) < 0.0001f
+                        && Math.abs(drlR[i][1] - drlL[i][1]) < 0.0001f;
+            check(outerMidY - innerMidY > 0.015f
+                            && Math.abs(innerH - outerH) < 0.0001f
+                            && GenerationRegistry.entry(2).headlight
+                                    .contains("gentle V"),
+                    "v1.9.35 gen2 eyes gentle V innerMidY=" + innerMidY
+                            + " outerMidY=" + outerMidY);
+            check(Math.abs(drlR[0][0]) < Math.abs(drlR[1][0])
+                            && Math.abs(drlR[1][0]) < Math.abs(drlR[2][0])
+                            && drlMirror
+                            && GenerationRegistry.entry(3).positionLights
+                                    .contains("gentle V"),
+                    "v1.9.35 gen3 side DRL gentle V bottomX="
+                            + drlR[0][0] + " topX=" + drlR[2][0]);
             try {
                 String hud = new String(java.nio.file.Files.readAllBytes(
                         java.nio.file.Paths.get("app/src/main/java/com/"

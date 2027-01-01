@@ -1576,3 +1576,27 @@ headlight" and "The turn arrow is appearing too late".
   before the braking zone.
 
 Headless tests: 2,624 PASS.
+
+## v1.9.35 (versionCode 54) — Gen2/Gen3 headlight gentle V
+
+Justin: "Amend the gen 2 headlight so each side of the
+headlight tilts in like a gentle v shape. Amend the gen 3
+headlight so the side drl tilt in like a v shape"
+
+- Gen2 eyes tilt in like a gentle V: inner ends 19 mm
+  (pre-scale) lower than outer ends, uniform 85 mm height
+  across each eye kept (v1.9.34). Projector, outer LED,
+  slats, eyebrow ridge and ribbed DRL strip follow the
+  tilted centreline. Mask, nose panel, winglets, 2/3 size
+  and prior removals (flat lens/ring/arches/circles)
+  unchanged.
+- Gen3 side DRLs tilt in like a gentle V: lower ends
+  closer to the centreline than upper ends, converging
+  downward either side of the projector. Eyebrows stay
+  removed (v1.9.34); projector and cheeks unchanged.
+  Other generations untouched.
+- Proof renders (offline, flat-lit):
+  your_files/MT09-v1.9.35-gen2-headlight-old-vs-new-offline.png
+  and MT09-v1.9.35-gen3-headlight-old-vs-new-offline.png
+
+Headless tests: 2,626 PASS.
