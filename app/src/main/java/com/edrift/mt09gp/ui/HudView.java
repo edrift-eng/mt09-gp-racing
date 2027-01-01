@@ -1146,6 +1146,8 @@ public final class HudView extends View {
         float ox = mx + mw / 2 - (minX + maxX) / 2 * scale;
         float oy = my + mh / 2 - (minZ + maxZ) / 2 * scale;
         Path path = new Path();
+        // v1.9.43: dense spline centreline + round joins so the
+        // minimap corners read rounded, not faceted.
         for (int i = 0; i < t.count(); i += 3) {
             float px = ox + t.x[i] * scale, py = oy + t.z[i] * scale;
             if (i == 0) path.moveTo(px, py); else path.lineTo(px, py);
@@ -1153,6 +1155,8 @@ public final class HudView extends View {
         path.close();
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(0.85f * u);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setColor(0xFFFFFFFF);
         c.drawPath(path, paint);
         // rivals

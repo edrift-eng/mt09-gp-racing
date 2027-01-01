@@ -1739,3 +1739,20 @@ illumination pool beam pattern kept and slightly strengthened.
 Tail light: dim running light, brightens on braking (player +
 rivals by deceleration), red glow pool on ground behind bike,
 stronger at night/rain, no cone.
+
+## v1.9.43 (versionCode 62) — smooth track render
+
+Justin: turns should look smoother/more rounded, not a series of
+many angles. Shipped OSM centrelines are 10 m polylines; now
+Catmull-Rom resampled through the original points at ~2 m in
+TrackData.smoothResample (road/kerbs/banks/gravel/racing line/
+minimap all read the same dense centreline; minimap round joins).
+Measured: worst heading step 35.0 -> 8.5 deg, max deviation from
+v1.9.41 official shapes 0.61 m, length change <2.5 m per circuit.
+Index windows (curvature, racing line, kerb/skid patterns,
+nearest-segment hint) scaled to metres; terrain/scenery scans
+two-level coarse-reject + dense-exact so world-build cost and
+clearance/cap accuracy are unchanged (brute-force tested).
+
+Headless tests: 2,652 PASS.
+Proof (offline): your_files/MT09-v1.9.43-smooth-track-offline.png

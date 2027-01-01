@@ -81,30 +81,10 @@ public class HeadlessTest {
                 Float.parseFloat(m.group(2)), Float.parseFloat(m.group(3))});
         int n = pts.size();
         t.x = new float[n]; t.z = new float[n]; t.y = new float[n];
-        float minY = Float.MAX_VALUE;
         for (int i = 0; i < n; i++) {
             t.x[i] = pts.get(i)[0]; t.z[i] = pts.get(i)[1]; t.y[i] = pts.get(i)[2];
-            minY = Math.min(minY, t.y[i]);
         }
-        for (int i = 0; i < n; i++) t.y[i] -= minY;
-        t.cum = new float[n]; t.curvature = new float[n];
-        float total = 0;
-        for (int i = 0; i < n; i++) {
-            t.cum[i] = total;
-            int j = (i + 1) % n;
-            total += (float) Math.hypot(t.x[j] - t.x[i], t.z[j] - t.z[i]);
-        }
-        t.length = total;
-        for (int i = 0; i < n; i++) {
-            int a = (i - 2 + n) % n, b = (i + 2) % n;
-            float ax = t.x[i] - t.x[a], az = t.z[i] - t.z[a];
-            float bx = t.x[b] - t.x[i], bz = t.z[b] - t.z[i];
-            float la = (float) Math.hypot(ax, az), lb = (float) Math.hypot(bx, bz);
-            t.curvature[i] = (la < 0.01f || lb < 0.01f) ? 0
-                    : (float) Math.atan2((ax * bz - az * bx) / (la * lb),
-                            (ax * bx + az * bz) / (la * lb))
-                            / Math.max(4f, (la + lb) * 0.5f);
-        }
+        t.finish(); // shipped path incl. v1.9.43 spline resample
         return t;
     }
 
@@ -4077,6 +4057,35 @@ public class HeadlessTest {
             } catch (Exception e) {
                 check(false, "v1.9.41 shape audit readable: " + e);
             }
+        // --- v1.9.43 smooth track render: dense Catmull-Rom
+        // centreline, rounded corners, official shape/length kept ---
+        {
+            String[] ids = TrackData.IDS;
+            for (int idx = 0; idx < ids.length; idx++) {
+                TrackData rt = realTrack(ids[idx]);
+                double maxAng = 0, maxSeg = 0;
+                int n = rt.count();
+                for (int i = 0; i < n; i++) {
+                    int j = (i + 1) % n;
+                    maxSeg = Math.max(maxSeg, Math.hypot(
+                            rt.x[j] - rt.x[i], rt.z[j] - rt.z[i]));
+                    double ax = rt.x[i] - rt.x[(i - 1 + n) % n];
+                    double az = rt.z[i] - rt.z[(i - 1 + n) % n];
+                    double bx = rt.x[j] - rt.x[i], bz = rt.z[j] - rt.z[i];
+                    maxAng = Math.max(maxAng, Math.abs(Math.toDegrees(
+                            Math.atan2(ax * bz - az * bx, ax * bx + az * bz))));
+                }
+                check(rt.coarseStep == 5 && maxSeg < 3.0 && maxAng < 10.0,
+                        ids[idx] + " smooth centreline seg<3m ang<10deg"
+                                + " maxSeg=" + String.format("%.2f", maxSeg)
+                                + " maxAng=" + String.format("%.1f", maxAng));
+                check(Math.abs(rt.length - TrackData.PUBLISHED_LENGTH_M[idx]) < 5f,
+                        ids[idx] + " length kept " + Math.round(rt.length)
+                                + " vs published "
+                                + Math.round(TrackData.PUBLISHED_LENGTH_M[idx]));
+            }
+        }
+
         System.out.println(failures == 0 ? "ALL PASS" : failures + " FAILURES");
         if (failures > 0) System.exit(1);
     }

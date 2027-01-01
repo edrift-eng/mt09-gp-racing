@@ -2548,7 +2548,7 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
                 if (Math.abs(t.curvature[i]) < 0.004f) continue;
                 float s0 = t.cum[i], s1 = i + 1 < n ? t.cum[i + 1] : t.length;
                 float latA = side * t.width / 2, latB = side * (t.width / 2 + 1.1f);
-                float[] c = (i / 3) % 2 == 0 ? (t.theme == 0 && side > 0 ? blue : red) : white;
+                float[] c = (i / (3 * t.coarseStep)) % 2 == 0 ? (t.theme == 0 && side > 0 ? blue : red) : white;
                 ribbonPoint(t, s0, latA, 0.05f, p); b.vert(p[0], p[1], p[2], 0, 1, 0, c[0], c[1], c[2], 1, 0, 4);
                 ribbonPoint(t, s0, latB, 0.09f, p); b.vert(p[0], p[1], p[2], 0, 1, 0, c[0], c[1], c[2], 1, 1, 4);
                 ribbonPoint(t, s1, latB, 0.09f, p); b.vert(p[0], p[1], p[2], 0, 1, 0, c[0], c[1], c[2], 1, 1, 4);
@@ -3057,10 +3057,11 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
         float[] p = new float[4];
         float[] c = col(0xFF0D0E10);
         int n = t.count();
-        for (int i = 0; i < n; i += 2) {
+        int skidStep = 2 * t.coarseStep; // v1.9.43 keep decal length
+        for (int i = 0; i < n; i += skidStep) {
             if (Math.abs(t.curvature[i]) < 0.0055f) continue;
             float s0 = t.cum[i];
-            float s1 = i + 2 < n ? t.cum[i + 2] : t.length;
+            float s1 = i + skidStep < n ? t.cum[i + skidStep] : t.length;
             int inside = t.curvature[i] > 0 ? 1 : -1;
             for (int line = 0; line < 2; line++) {
                 float latC = inside * (0.9f + line * 1.7f);

@@ -101,21 +101,27 @@ public final class SceneryPlacement {
     public static float distanceToTrack(TrackData t, float x, float z) {
         int n = t.count();
         float best2 = Float.MAX_VALUE;
-        for (int i = 0; i < n; i++) {
-            int j = (i + 1) % n;
+        // v1.9.43 two-level: coarse bbox reject (expanded 1 m for
+        // spline deviation), exact dense subsegments near best.
+        for (int i = 0; i < n; i += t.coarseStep) {
+            int j = (i + t.coarseStep) % n;
             float ax = t.x[i], az = t.z[i], bx = t.x[j], bz = t.z[j];
-            float best = (float) Math.sqrt(best2);
+            float best = (float) Math.sqrt(best2) + 1f;
             if (x < Math.min(ax, bx) - best || x > Math.max(ax, bx) + best
                     || z < Math.min(az, bz) - best
                     || z > Math.max(az, bz) + best) continue;
-            float vx = bx - ax, vz = bz - az;
-            float len2 = vx * vx + vz * vz;
-            float f = len2 < 1e-6f ? 0f
-                    : ((x - ax) * vx + (z - az) * vz) / len2;
-            f = Math.max(0f, Math.min(1f, f));
-            float dx = x - (ax + vx * f), dz = z - (az + vz * f);
-            float d2 = dx * dx + dz * dz;
-            if (d2 < best2) best2 = d2;
+            for (int k = 0; k < t.coarseStep; k++) {
+                int a = (i + k) % n, b = (i + k + 1) % n;
+                float px0 = t.x[a], pz0 = t.z[a];
+                float vx = t.x[b] - px0, vz = t.z[b] - pz0;
+                float len2 = vx * vx + vz * vz;
+                float f = len2 < 1e-6f ? 0f
+                        : ((x - px0) * vx + (z - pz0) * vz) / len2;
+                f = Math.max(0f, Math.min(1f, f));
+                float dx = x - (px0 + vx * f), dz = z - (pz0 + vz * f);
+                float d2 = dx * dx + dz * dz;
+                if (d2 < best2) best2 = d2;
+            }
         }
         return (float) Math.sqrt(best2);
     }

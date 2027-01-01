@@ -61,6 +61,8 @@ public final class RacingLineOverlay {
                                           float length, float width,
                                           float mu, float brakeDecel) {
         int n = curvature.length;
+        int ws = Math.max(1, Math.min(8,
+                Math.round(10f * n / Math.max(1f, length)))); // v1.9.43 density
         RacingLine line = RacingLine.generate(cum, curvature, length,
                 width, mu);
         float[] lat = line.lineLat;
@@ -107,8 +109,8 @@ public final class RacingLineOverlay {
         float[] smooth = new float[n];
         for (int i = 0; i < n; i++) {
             float sum = 0f, wsum = 0f;
-            for (int k = -3; k <= 3; k++) {
-                float w = 1f - Math.abs(k) / 4f;
+            for (int k = -3 * ws; k <= 3 * ws; k++) {
+                float w = 1f - Math.abs(k) / (4f * ws);
                 sum += demand[(i + k + n) % n] * w;
                 wsum += w;
             }
@@ -125,7 +127,7 @@ public final class RacingLineOverlay {
         byte[] dilated = zone.clone();
         for (int i = 0; i < n; i++) {
             if (zone[i] == ZONE_BLUE) continue;
-            for (int k = 1; k <= 2; k++) {
+            for (int k = 1; k <= 2 * ws; k++) {
                 int j = (i - k + n) % n;
                 if (dilated[j] < zone[i]) dilated[j] = zone[i];
             }

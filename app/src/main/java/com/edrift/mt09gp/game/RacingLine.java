@@ -39,13 +39,17 @@ public final class RacingLine {
     public static RacingLine generate(float[] cum, float[] curvature,
                                       float length, float width, float mu) {
         int n = curvature.length;
+        // v1.9.43: windows were tuned in 10 m samples; scale by
+        // sample density so AI line/corners are unchanged at 2 m.
+        int ws = Math.max(1, Math.min(8,
+                Math.round(10f * n / Math.max(1f, length))));
         float[] lat = new float[n];
         // Minimum-curvature-ish: sit inside the upcoming corner, smoothed
         // over a window so the line flows wide-in, apex, wide-out.
         for (int i = 0; i < n; i++) {
             float sum = 0f, wsum = 0f;
-            for (int k = -14; k <= 14; k++) {
-                float w = 1f - Math.abs(k) / 15f;
+            for (int k = -14 * ws; k <= 14 * ws; k++) {
+                float w = 1f - Math.abs(k) / (15f * ws);
                 sum += curvature[(i + k + n) % n] * w;
                 wsum += w;
             }
@@ -83,10 +87,10 @@ public final class RacingLine {
             float k = Math.abs(curvature[i]);
             if (k < 0.006f) continue;
             boolean peak = true;
-            for (int d = -6; d <= 6; d++) {
+            for (int d = -6 * ws; d <= 6 * ws; d++) {
                 if (Math.abs(curvature[(i + d + n) % n]) > k) { peak = false; break; }
             }
-            if (!peak || i - lastApex < 18) continue;
+            if (!peak || i - lastApex < 18 * ws) continue;
             lastApex = i;
             Corner c = new Corner();
             c.apexS = cum[i];
@@ -94,7 +98,7 @@ public final class RacingLine {
             c.direction = curvature[i] >= 0 ? 1 : -1;
             // Approach speed: fastest in the 400 m before the apex.
             float approach = c.apexSpeed;
-            for (int d = 1; d <= 60; d++) {
+            for (int d = 1; d <= 60 * ws; d++) {
                 approach = Math.max(approach, v[(i - d + n) % n]);
             }
             c.approachSpeed = approach;
