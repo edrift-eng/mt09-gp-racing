@@ -96,6 +96,7 @@ public final class MainActivity extends Activity implements SensorEventListener,
         game.perfHudEnabled = prefs.getBoolean("perfHud", false);
         game.weatherFxEnabled = prefs.getBoolean("weatherFx", true);
         game.introEnabled = prefs.getBoolean("introVideo", true);
+        game.turnArrowEnabled = prefs.getBoolean("turnArrow", true);
         game.rewindEnabled = prefs.getBoolean("rewind", true);
         game.generousLimits = prefs.getBoolean("generousLimits", true);
         game.cornerFeedbackEnabled = prefs.getBoolean("cornerFeedback", true);
@@ -355,6 +356,7 @@ public final class MainActivity extends Activity implements SensorEventListener,
                     .putBoolean("perfHud", game.perfHudEnabled)
                     .putBoolean("weatherFx", game.weatherFxEnabled)
                     .putBoolean("introVideo", game.introEnabled)
+                    .putBoolean("turnArrow", game.turnArrowEnabled)
                     .putString("progression", game.progression.encode())
                     .putBoolean("rewind", game.rewindEnabled)
                     .putBoolean("generousLimits", game.generousLimits)

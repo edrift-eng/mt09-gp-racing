@@ -195,6 +195,21 @@ public final class BikeFactory {
                 {-hw, cy + hh - r}, {-hw, cy - hh + r}};
     }
 
+    /**
+     * Gen2 slanted trapezoid eye outline (v1.9.33, Justin's
+     * reference photos): tall at the centre nose, wedging down
+     * to a point at the outer corner, in pre-scale (v1.8.5)
+     * coordinates — the assembly still scales to 2/3 about the
+     * lamp anchor. Rows {x, y} for the given side (-1/+1).
+     */
+    public static float[][] gen2EyeOutline(int side) {
+        float s = side < 0 ? -1f : 1f;
+        return new float[][]{
+                {s * 0.038f, 0.962f}, {s * 0.198f, 0.932f},
+                {s * 0.205f, 0.888f}, {s * 0.120f, 0.852f},
+                {s * 0.042f, 0.848f}};
+    }
+
     /** Per-vertex material codes encoded in UV.y for the renderer. */
     public static final int MATERIAL_MATTE_SUIT = 20;
     public static final int MATERIAL_GLOSS_HELMET = 21;
@@ -608,9 +623,12 @@ public final class BikeFactory {
                 {0.085f, 0.995f}, {0.135f, 0.940f}, {0.115f, 0.835f},
                 {0.060f, 0.805f}, {-0.060f, 0.805f}};
         if (gen == GEN2) return new float[][]{
-                {-0.205f, 0.850f}, {-0.215f, 0.965f}, {-0.120f, 1.015f},
-                {0.120f, 1.015f}, {0.215f, 0.965f}, {0.205f, 0.850f},
-                {0.090f, 0.795f}, {0f, 0.775f}, {-0.090f, 0.795f}};
+                // v1.9.33 reference rework: wide angular mask,
+                // flared outer corners, pointed centre bottom.
+                // Extremes unchanged (2/3-size rule, v1.8.6).
+                {-0.215f, 0.860f}, {-0.205f, 0.975f}, {-0.100f, 1.015f},
+                {0.100f, 1.015f}, {0.205f, 0.975f}, {0.215f, 0.860f},
+                {0.120f, 0.795f}, {0f, 0.775f}, {-0.120f, 0.795f}};
         if (gen == GEN3) return new float[][]{
                 {-0.105f, 0.820f}, {-0.125f, 0.945f}, {-0.065f, 1.000f},
                 {0.065f, 1.000f}, {0.125f, 0.945f}, {0.105f, 0.820f},
@@ -2368,13 +2386,73 @@ public final class BikeFactory {
                     MeshBuilder.withAlpha(0xFF20262C, 150),
                     d.high ? 16 : 8, d.high ? 10 : 6);
         } else if (gen == GEN2) {
-            // Twin-eye: two recessed projectors only. Justin (v1.8.7)
-            // asked to remove the two light grey brow DRL arches above
-            // the assembly and the three round grey position-light
-            // circles below each side; projectors, housing, winglets
-            // (cowl cheeks), indicators and cowl unchanged.
+            // v1.9.33 rework from Justin's reference photos: wide
+            // angular black mask covering the forks, twin slanted
+            // trapezoid eyes (tall at the nose, wedging to the
+            // outer corners) with recessed projectors, a ribbed
+            // DRL strip under each eye, a bolted central nose/brow
+            // panel pointed between the eyes, and lower side
+            // winglet fins. Prior directions kept: assembly at
+            // 2/3 size, no flat front lens piece, no black ring,
+            // and the v1.8.7 grey brow arches + 3+3 grey circles
+            // stay removed (the straight lower DRL strip and nose
+            // bolts are the reference parts, not those).
             for (int side = -1; side <= 1; side += 2) {
-                projector(b, d, pal, side * 0.112f, 0.918f, 0.052f);
+                float[][] eye = gen2EyeOutline(side);
+                // Recessed smoked trapezoid cavity + reflector
+                // facets; no flat shell in front (v1.8.4).
+                b.setMaterial(MATERIAL_BLACK_PLASTIC);
+                // Trapezoid bezel rim so the eye shape reads
+                // against the black mask, smoked cavity inside.
+                b.bevelledExtrudeXY(scaleOutline(eye, 1.07f),
+                        -0.612f, 0.046f, 0.06f, 0xFF2E333A);
+                b.bevelledExtrudeXY(eye, -0.606f, 0.052f, 0.06f,
+                        0xFF101317);
+                b.setMaterial(MATERIAL_REFLECTOR);
+                // Smoked trapezoid reflector panel recessed
+                // behind the projector/slats (not a flat shell
+                // in front of the internals, v1.8.4).
+                b.extrudeXY(scaleOutline(eye, 0.92f), -0.634f,
+                        0.008f, MeshBuilder.shade(pal.chrome, 0.72f));
+                for (int i = 0; i < 3; i++) {
+                    b.boxRot(side * (0.062f + i * 0.052f),
+                            0.905f - i * 0.006f, -0.640f,
+                            0.016f, 0.088f - i * 0.018f, 0.008f,
+                            0f, 0f, side * -14f,
+                            MeshBuilder.shade(pal.chrome,
+                                    0.62f + i * 0.14f));
+                }
+                // Main projector + smaller outer LED block.
+                projector(b, d, pal, side * 0.108f, 0.904f, 0.041f);
+                b.setMaterial(MATERIAL_EMISSIVE_HEADLIGHT);
+                ellSmall(b, d, side * 0.172f, 0.898f, -0.634f,
+                        0.016f, 0.013f, 0.012f, drl);
+                // Angular black eyebrow ridge over the eye
+                // (reference mask brow, not the removed grey arch).
+                b.setMaterial(MATERIAL_BLACK_PLASTIC);
+                b.boxRot(side * 0.118f, 0.960f, -0.618f,
+                        0.175f, 0.018f, 0.026f,
+                        0f, 0f, side * -10f, pal.black);
+                // Ribbed DRL strip under the eye: emissive bar
+                // with dark diffuser ribs across it.
+                b.setMaterial(MATERIAL_EMISSIVE_HEADLIGHT);
+                b.boxRot(side * 0.112f, 0.830f, -0.630f,
+                        0.148f, 0.017f, 0.014f,
+                        0f, 0f, side * 7f, drl);
+                b.setMaterial(MATERIAL_BLACK_PLASTIC);
+                for (int i = 0; i < 7; i++) {
+                    float fx = 0.048f + i * 0.021f;
+                    b.boxRot(side * fx, 0.830f + (fx - 0.112f) * 0.12f,
+                            -0.638f, 0.004f, 0.015f, 0.006f,
+                            0f, 0f, side * 7f, 0xFF3A4048);
+                }
+                // Lower side winglet fin at the mask's outer edge.
+                float[][] winglet = {
+                        {-0.665f, 0.855f}, {-0.520f, 0.895f},
+                        {-0.505f, 0.800f}, {-0.625f, 0.775f}};
+                b.bevelledExtrudeZY(winglet, side * 0.208f, 0.020f,
+                        0.15f, pal.black);
+                // Painted cowl cheek behind the mask (unscaled).
                 cowl.setMaterial(MATERIAL_PAINT);
                 float[][] cheek = {
                         {-0.62f, 0.87f}, {-0.49f, 0.92f},
@@ -2382,15 +2460,29 @@ public final class BikeFactory {
                 cowl.bevelledExtrudeZY(cheek, side * 0.168f, 0.034f, 0.18f, pal.body);
                 b.setMaterial(MATERIAL_BLACK_PLASTIC);
             }
-            cowl.setMaterial(MATERIAL_PAINT);
+            // Central nose/brow panel: black angular shield from
+            // above the eyes pointed down between them, four
+            // silver bolts (reference photos).
+            b.setMaterial(MATERIAL_BLACK_PLASTIC);
+            b.bevelledExtrudeXY(new float[][]{
+                    {-0.058f, 1.012f}, {0.058f, 1.012f},
+                    {0.044f, 0.905f}, {0f, 0.792f}, {-0.044f, 0.905f}},
+                    -0.622f, 0.040f, 0.08f, pal.black);
+            for (int side = -1; side <= 1; side += 2) {
+                cyl(b, d, side * 0.034f, 0.978f, -0.648f,
+                        side * 0.034f, 0.978f, -0.636f, 0.0075f,
+                        pal.chrome);
+                cyl(b, d, side * 0.028f, 0.918f, -0.648f,
+                        side * 0.028f, 0.918f, -0.636f, 0.0075f,
+                        pal.chrome);
+            }
+            // Brow panel above the lamp at 2/3 size (v1.8.7),
+            // black like the reference mask.
+            cowl.setMaterial(MATERIAL_BLACK_PLASTIC);
             float[] brow2 = browPanelSize(gen);
             cowl.boxRot(0f, 1.012f, -0.540f, brow2[0], brow2[1], brow2[2],
-                    0f, -15f, 0f, pal.body);
+                    0f, -15f, 0f, pal.black);
             b.setMaterial(MATERIAL_BLACK_PLASTIC);
-            // Pointed centre intake nose, recessed between the eyes.
-            b.extrudeXY(new float[][]{{-0.038f, 0.905f}, {0.038f, 0.905f},
-                    {0.020f, 0.800f}, {0f, 0.782f}, {-0.020f, 0.800f}},
-                    -0.612f, 0.030f, pal.dark);
         } else if (gen == GEN3) {
             // Cyclops projector + vertical DRL pipes + wing pipes.
             projector(b, d, pal, 0f, 0.905f, 0.060f);

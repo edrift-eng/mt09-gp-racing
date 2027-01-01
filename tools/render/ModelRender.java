@@ -47,6 +47,7 @@ public class ModelRender {
         else if (mode.equals("lights")) renderLights(out);
         else if (mode.equals("colours")) renderColours(out);
         else if (mode.equals("sp")) renderSp(out);
+        else if (mode.equals("gen2headlight")) renderGen2Headlight(out);
         else throw new IllegalArgumentException(mode);
     }
 
@@ -253,6 +254,35 @@ public class ModelRender {
         if (f.getParentFile() != null) f.getParentFile().mkdirs();
         ImageIO.write(sheet, "png", f);
         System.out.println("sp " + f.getPath());
+    }
+
+    /** Gen2 headlight front + three-quarter (v1.9.33 reference
+     *  rework). Offline flat-lit render of the shipped mesh;
+     *  does not prove in-game GL/PBR/bloom. */
+    static void renderGen2Headlight(String out) throws Exception {
+        int W = 900, H = 700, labelH = 52;
+        BufferedImage sheet = new BufferedImage(W * 2, H + labelH + 44,
+                BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = sheet.createGraphics();
+        g.setColor(new java.awt.Color(18, 22, 30));
+        g.fillRect(0, 0, sheet.getWidth(), sheet.getHeight());
+        g.setColor(java.awt.Color.WHITE);
+        g.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 30));
+        g.drawString("GEN 2 HEADLIGHT v1.9.33 - OFFLINE RENDER (flat-lit, not in-game GL)", 24, 34);
+        Scene s = bikeScene(2, 0, false);
+        drawInto(sheet, render(s, W, H, new float[]{0f, 0.96f, -1.45f},
+                new float[]{0, 0.90f, -0.55f}, 38), 0, 44 + labelH);
+        drawInto(sheet, render(s, W, H, new float[]{0.85f, 1.08f, -1.45f},
+                new float[]{0, 0.88f, -0.45f}, 38), W, 44 + labelH);
+        g.setColor(java.awt.Color.WHITE);
+        g.drawString("FRONT", 24, 44 + 36);
+        g.drawString("THREE-QUARTER", W + 24, 44 + 36);
+        g.dispose();
+        File f = out.endsWith(".png") ? new File(out)
+                : new File(out, "MT09-v1.9.33-gen2-headlight-offline.png");
+        if (f.getParentFile() != null) f.getParentFile().mkdirs();
+        ImageIO.write(sheet, "png", f);
+        System.out.println("gen2headlight " + f.getPath());
     }
 
     static void addMesh(Scene s, MeshData m, float ox, float oy, float oz) {

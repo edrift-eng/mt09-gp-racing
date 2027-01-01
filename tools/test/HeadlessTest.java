@@ -700,12 +700,15 @@ public class HeadlessTest {
             // Gen4 superseded by the v1.8.8 headlight rebuild
             // (63,140 tris; asserted in the v1.8.8 block below).
             int[] sculptTris = {3656, 116, 2256, 0}; // v1.9.26 Gen1-3 sculpt
+            // v1.9.33 Gen2 headlight reference rework adds tris.
+            int gen2Rework = gen == 2 ? 1486 : 0;
             check(bike.triangleCount()
                             == (gen == 4 ? 63140
                                     : v184Lod0Tris[gen - 1]
                                             - ringTris[gen - 1]
                                             - (gen == 2 ? 2480 : 0)
-                                            + sculptTris[gen - 1])
+                                            + sculptTris[gen - 1]
+                                            + gen2Rework)
                             && smokedVerts == 192
                             && (gen == 2 || gen == 3
                                     ? clearVerts == 0 : clearVerts > 0),
@@ -785,7 +788,8 @@ public class HeadlessTest {
             check(Math.abs(cRatio - expectedRatio) < 0.02f,
                     "gen" + gen + " emitter cluster width ratio="
                             + cRatio + " w=" + (eMaxX - eMinX));
-            // Gen4 ring band now holds rebuilt cowl seams/housing
+            // Gen2 ring band now holds v1.9.33 bezel/nose/DRL-rib
+            // geometry (862 verts), not a ring. Gen4 ring band now holds rebuilt cowl seams/housing
             // (v1.8.8), not a ring; ring absence is asserted via
             // headlightRingPresent + the v1.8.8 block.
             check(BikeFactory.headlightRingPresent(gen) == (gen == 1)
@@ -793,6 +797,7 @@ public class HeadlessTest {
                                     ? ringBandVerts
                                             == v184RingBandVerts[gen - 1]
                                     : gen == 4 ? ringBandVerts == 365
+                                    : gen == 2 ? ringBandVerts == 862
                                     : ringBandVerts
                                             < v184RingBandVerts[gen - 1] / 2),
                     "gen" + gen + " headlight black ring "
@@ -860,10 +865,10 @@ public class HeadlessTest {
             // Gen4 superseded by v1.8.8 rebuild: twin projectors
             // high + low DRL slashes (asserted below).
             check(gen == 2
-                            ? Math.abs((eMaxX - eMinX) - 0.199253f) < 0.001f
+                            ? Math.abs((eMaxX - eMinX) - 0.250667f) < 0.001f
                                     && Math.abs((eMaxY - eMinY)
-                                            - 0.049920f) < 0.001f
-                                    && bike.triangleCount() == 64776 + 116
+                                            - 0.080650f) < 0.001f
+                                    && bike.triangleCount() == 64776 + 116 + 1486
                             : gen == 4
                             ? Math.abs((eMaxX - eMinX) - 0.314734f) < 0.001f
                                     && Math.abs((eMaxY - eMinY)
@@ -932,6 +937,7 @@ public class HeadlessTest {
                         .triangleCount();
                 int expected = v186Tris[gen - 1][lod]
                         - (gen == 2 ? gen2Removed[lod] : 0)
+                        + (gen == 2 ? new int[]{1486, 1078, 156}[lod] : 0)
                         + (lod == 0 ? new int[]{3656, 116, 2256, 0}[gen - 1] : 0);
                 check(tris == expected,
                         "v1.8.7 gen" + gen + " lod" + lod + " tris="
@@ -955,9 +961,9 @@ public class HeadlessTest {
                     + brow[0] + "x" + brow[1] + "x" + brow[2]);
         }
         {
-            // No emissive arch/circle geometry left on Gen2: cluster
-            // shrinks from 0.278x0.114m / 1752 verts (v1.8.6) to the
-            // twin projector emitters only.
+            // No emissive arch/circle geometry left on Gen2: v1.9.33
+            // emissive cluster is twin projectors + outer LED blocks
+            // + straight lower DRL strips only (892 verts).
             MeshData g2 = BikeFactory.buildBikeLod(2, 0, 0);
             float eMinX = 9f, eMaxX = -9f, eMinY = 9f, eMaxY = -9f;
             int emissVerts = 0;
@@ -971,9 +977,9 @@ public class HeadlessTest {
                     eMinY = Math.min(eMinY, yy); eMaxY = Math.max(eMaxY, yy);
                 }
             }
-            check(emissVerts == 470
-                            && Math.abs((eMaxX - eMinX) - 0.199253f) < 0.001f
-                            && Math.abs((eMaxY - eMinY) - 0.049920f) < 0.001f
+            check(emissVerts == 892
+                            && Math.abs((eMaxX - eMinX) - 0.250667f) < 0.001f
+                            && Math.abs((eMaxY - eMinY) - 0.080650f) < 0.001f
                             && GenerationRegistry.entry(2).positionLights
                                     .contains("removed at user direction"),
                     "v1.8.7 gen2 arches/circles absent emissVerts="
@@ -3708,6 +3714,77 @@ public class HeadlessTest {
                         "v1.9.32 mix wiring in AudioEngine");
             } catch (Exception e) {
                 check(false, "v1.9.32 wiring readable: " + e);
+            }
+        }
+        // v1.9.33 turn arrow + Gen2 headlight reference rework.
+        {
+            // Synthetic lap: straight, right hairpin at 200m,
+            // left sweeper at 700m, straight home. 10m samples.
+            int n = 120;
+            float[] taCum = new float[n], taCurv = new float[n];
+            for (int i = 0; i < n; i++) {
+                taCum[i] = i * 10f;
+                if (i >= 20 && i < 32) taCurv[i] = 0.012f;
+                if (i >= 70 && i < 84) taCurv[i] = -0.0035f;
+            }
+            com.edrift.mt09gp.game.TurnArrowModel.Turn t1 =
+                    com.edrift.mt09gp.game.TurnArrowModel.nextTurn(
+                            taCum, taCurv, 1200f, 0f);
+            check(t1.direction == 1 && t1.chevrons == 3
+                            && Math.abs(t1.distanceM - 200f) < 1f,
+                    "v1.9.33 turn arrow right hairpin dir=" + t1.direction
+                            + " chev=" + t1.chevrons + " dist=" + t1.distanceM);
+            com.edrift.mt09gp.game.TurnArrowModel.Turn t2 =
+                    com.edrift.mt09gp.game.TurnArrowModel.nextTurn(
+                            taCum, taCurv, 1200f, 500f);
+            check(t2.direction == -1 && t2.chevrons == 1
+                            && Math.abs(t2.distanceM - 200f) < 1f,
+                    "v1.9.33 turn arrow left sweeper dir=" + t2.direction
+                            + " chev=" + t2.chevrons + " dist=" + t2.distanceM);
+            com.edrift.mt09gp.game.TurnArrowModel.Turn t3 =
+                    com.edrift.mt09gp.game.TurnArrowModel.nextTurn(
+                            taCum, taCurv, 1200f, 250f);
+            check(t3.direction == 1 && t3.distanceM < 15f,
+                    "v1.9.33 turn arrow in-corner dist=" + t3.distanceM);
+            com.edrift.mt09gp.game.TurnArrowModel.Turn t4 =
+                    com.edrift.mt09gp.game.TurnArrowModel.nextTurn(
+                            cum, new float[n], 1200f, 0f);
+            check(t4.direction == 0 && t4.chevrons == 0,
+                    "v1.9.33 turn arrow none on straight");
+            check(com.edrift.mt09gp.game.TurnArrowModel.chevronsFor(0.003f) == 1
+                            && com.edrift.mt09gp.game.TurnArrowModel
+                                    .chevronsFor(0.006f) == 2
+                            && com.edrift.mt09gp.game.TurnArrowModel
+                                    .chevronsFor(0.02f) == 3,
+                    "v1.9.33 turn arrow severity chevrons");
+            // Gen2 trapezoid eye: tall inner, wedged outer, mirrored.
+            float[][] eyeR = BikeFactory.gen2EyeOutline(1);
+            float[][] eyeL = BikeFactory.gen2EyeOutline(-1);
+            float innerH = eyeR[0][1] - eyeR[4][1];
+            float outerH = eyeR[1][1] - eyeR[2][1];
+            boolean mirror = true;
+            for (int i = 0; i < eyeR.length; i++)
+                mirror &= Math.abs(eyeR[i][0] + eyeL[i][0]) < 0.0001f
+                        && Math.abs(eyeR[i][1] - eyeL[i][1]) < 0.0001f;
+            check(innerH > outerH * 2f && mirror
+                            && GenerationRegistry.entry(2).headlight
+                                    .contains("trapezoid")
+                            && GenerationRegistry.entry(2).positionLights
+                                    .contains("DRL strip")
+                            && !BikeFactory.headlightRingPresent(2),
+                    "v1.9.33 gen2 trapezoid eyes innerH=" + innerH
+                            + " outerH=" + outerH);
+            try {
+                String hud = new String(java.nio.file.Files.readAllBytes(
+                        java.nio.file.Paths.get("app/src/main/java/com/"
+                                + "edrift/mt09gp/ui/HudView.java")),
+                        "UTF-8");
+                check(hud.contains("drawTurnArrow")
+                                && hud.contains("TURN ARROW: ON")
+                                && hud.contains("TurnArrowModel.nextTurn"),
+                        "v1.9.33 turn arrow HUD wiring");
+            } catch (Exception e) {
+                check(false, "v1.9.33 wiring readable: " + e);
             }
         }
         System.out.println(failures == 0 ? "ALL PASS" : failures + " FAILURES");

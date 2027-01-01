@@ -130,6 +130,8 @@ public final class GameState {
     public volatile boolean weatherFxEnabled = true;
     /** v1.9.31 intro montage after splash (Settings toggle). */
     public volatile boolean introEnabled = true;
+    /** v1.9.33 upcoming-turn direction arrow (Settings toggle). */
+    public volatile boolean turnArrowEnabled = true;
     public volatile float perfFps = 0f, perfFrameMs = 0f;
     /** Haptic event queue: 1 shift, 2 crash, 3 kerb (host consumes). */
     public volatile int hapticEvent = 0;

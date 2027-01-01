@@ -751,9 +751,11 @@ public final class HudView extends View {
             game.weatherFxEnabled ? "WEATHER FX (RAIN/GLARE): ON"
                     : "WEATHER FX (RAIN/GLARE): OFF",
             game.introEnabled ? "INTRO VIDEO: ON"
-                    : "INTRO VIDEO: OFF"};
+                    : "INTRO VIDEO: OFF",
+            game.turnArrowEnabled ? "TURN ARROW: ON"
+                    : "TURN ARROW: OFF"};
         for (int i = 0; i < rows.length; i++)
-            button(c, MenuLayout.overlayRow(w, h, i, 7),
+            button(c, MenuLayout.overlayRow(w, h, i, 8),
                     rows[i] + "  \u25B8", false, false);
     }
 
@@ -975,6 +977,60 @@ public final class HudView extends View {
                 0xFF9FB4CC, false);
     }
 
+    /**
+     * Upcoming-turn arrow (v1.9.33): top-centre pill below the
+     * position stack, 1-3 chevrons pointing the way the next
+     * turn goes (more = sharper) plus metres to the corner.
+     * Direction/severity from TurnArrowModel on the centreline
+     * curvature; colour teal/amber/red by severity.
+     */
+    private void drawTurnArrow(Canvas c) {
+        if (!game.turnArrowEnabled || game.track == null) return;
+        com.edrift.mt09gp.game.TurnArrowModel.Turn turn =
+                com.edrift.mt09gp.game.TurnArrowModel.nextTurn(
+                        game.track.cum, game.track.curvature,
+                        game.track.length, game.progress);
+        if (turn.direction == 0) return;
+        float pw = 34f * u, ph = 8f * u;
+        float px = w / 2 - pw / 2, py = 33.5f * u;
+        panel(c, px, py, pw, ph, 0xFF0B0F16, 0.62f);
+        int colour = turn.chevrons >= 3 ? 0xFFFF5544
+                : turn.chevrons == 2 ? 0xFFFFC400 : 0xFF35E0C8;
+        // Chevrons on the side the turn goes, distance beside them.
+        float cy = py + ph / 2;
+        float chevW = 3.2f * u, chevH = 2.6f * u, gap = 1.1f * u;
+        float groupW = turn.chevrons * chevW
+                + (turn.chevrons - 1) * gap;
+        float gx = turn.direction < 0
+                ? px + 3f * u : px + pw - 3f * u - groupW;
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(0.85f * u);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        paint.setColor(colour);
+        for (int i = 0; i < turn.chevrons; i++) {
+            float cx = gx + i * (chevW + gap);
+            Path p = new Path();
+            if (turn.direction > 0) {
+                p.moveTo(cx, cy - chevH);
+                p.lineTo(cx + chevW, cy);
+                p.lineTo(cx, cy + chevH);
+            } else {
+                p.moveTo(cx + chevW, cy - chevH);
+                p.lineTo(cx, cy);
+                p.lineTo(cx + chevW, cy + chevH);
+            }
+            c.drawPath(p, paint);
+        }
+        String dist = turn.distanceM < 15f ? "NOW"
+                : Math.round(turn.distanceM / 10f) * 10 + "m";
+        float tx = turn.direction < 0
+                ? px + pw - 3f * u : px + 3f * u;
+        text(c, dist, tx, cy + 1.35f * u, 3.8f * u, Color.WHITE,
+                turn.direction < 0 ? Paint.Align.RIGHT
+                        : Paint.Align.LEFT, true, false);
+    }
+
     // ------------------------------------------------------------------- HUD
     private void drawHud(Canvas c) {
         drawMap(c);
@@ -1006,6 +1062,7 @@ public final class HudView extends View {
             if (game.conditions.messageTimer > 0)
                 text(c, game.conditions.message, w / 2, 31f * u, 3.2f * u,
                         0xFFFFC400, Paint.Align.CENTER, true, false);
+            drawTurnArrow(c);
             button(c, w - 13.5f * u, 51f * u, 11f * u, 7.5f * u,
                     "RW " + game.rewindUses, false, game.rewindUses > 0);
             if (game.cornerFeedbackEnabled
@@ -1587,7 +1644,7 @@ public final class HudView extends View {
                 if (listener != null) listener.onSettingsChanged();
                 return;
             }
-            int rowCount = showSettings ? 7 : 5;
+            int rowCount = showSettings ? 8 : 5;
             for (int i = 0; i < rowCount; i++) {
                 if (!MenuLayout.in(x, y,
                         MenuLayout.overlayRow(w, h, i, rowCount))) continue;
@@ -1611,6 +1668,8 @@ public final class HudView extends View {
                             !game.weatherFxEnabled;
                     else if (i == 6) game.introEnabled =
                             !game.introEnabled;
+                    else if (i == 7) game.turnArrowEnabled =
+                            !game.turnArrowEnabled;
                     else {
                         if (game.generousLimits && game.cornerFeedbackEnabled)
                             game.cornerFeedbackEnabled = false;

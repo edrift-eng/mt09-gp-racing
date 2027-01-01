@@ -1523,3 +1523,30 @@ noise seems to be drowning it out"
   new mix; same Akra loop + tyre + wind).
 
 Headless tests: 2,613 PASS.
+
+## v1.9.33 (versionCode 52) — turn arrow + Gen2 headlight rework
+
+Justin: "Add a direction arrow towards the top of the screen
+during racing to help the player know which way the upcoming
+turn is. Rework the gen 2 headlight so it looks more like the
+reference photos attached."
+
+- Top-centre HUD pill during racing: 1-3 chevrons pointing the
+  way the upcoming turn goes (more = sharper, teal/amber/red)
+  plus metres to the corner (NOW when in it). Pure
+  `TurnArrowModel` on centreline curvature (+ right), 450 m
+  lookahead, all circuits/modes. Settings toggle TURN ARROW
+  (default on, persisted).
+- Gen2 headlight rebuilt from the reference photos: wide
+  angular black mask covering the forks, slanted trapezoid
+  twin eyes (tall at the nose, wedged outer) with recessed
+  projectors + outer LED blocks, ribbed DRL strip under each
+  eye, bolted central nose/brow panel, lower side winglet
+  fins, black brow panel. Prior directions kept: 2/3 size,
+  no flat front lens piece, no black ring, grey arches/circles
+  stay removed. Blind front check: Yamaha MT-09 Gen 2
+  (2017-2020), 85% confidence.
+- Proof render (offline, flat-lit):
+  your_files/MT09-v1.9.33-gen2-headlight-offline.png
+
+Headless tests: 2,620 PASS.
