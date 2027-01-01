@@ -90,6 +90,7 @@ public final class MainActivity extends Activity implements SensorEventListener,
         game.gyroSensitivity = prefs.getFloat("gyroSens", 1f);
         game.gyroDeadzone = prefs.getFloat("gyroDead", 0.04f);
         game.perfHudEnabled = prefs.getBoolean("perfHud", false);
+        game.weatherFxEnabled = prefs.getBoolean("weatherFx", true);
         game.rewindEnabled = prefs.getBoolean("rewind", true);
         game.generousLimits = prefs.getBoolean("generousLimits", true);
         game.cornerFeedbackEnabled = prefs.getBoolean("cornerFeedback", true);
@@ -255,6 +256,7 @@ public final class MainActivity extends Activity implements SensorEventListener,
                     .putFloat("gyroSens", game.gyroSensitivity)
                     .putFloat("gyroDead", game.gyroDeadzone)
                     .putBoolean("perfHud", game.perfHudEnabled)
+                    .putBoolean("weatherFx", game.weatherFxEnabled)
                     .putString("progression", game.progression.encode())
                     .putBoolean("rewind", game.rewindEnabled)
                     .putBoolean("generousLimits", game.generousLimits)

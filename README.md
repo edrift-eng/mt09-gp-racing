@@ -1449,6 +1449,29 @@ stuff on the ground. Is that the audience texture?"
 
 Headless tests: 2,594 PASS.
 
+## v1.9.29 (versionCode 48) — rain lens, sun glare, extra scenery
+
+- **Rain screen water**: sparse droplets/streaks on the lens in rain
+  (10 at rest to 34 max at pace, alpha capped 0.30), speed-reactive
+  streaking, cycling so the lens keeps clearing. Drawn under the
+  HUD/controls so nothing is obscured; cockpit + chase.
+- **Sun glare**: sunny only, when facing within ~55 degrees of the
+  circuit sun; smooth ramp capped at 0.38 strength (no whiteout),
+  warm radial glow + faint lens ghosts positioned by sun azimuth.
+- **WEATHER FX toggle** in Settings (default on, persisted).
+  Intensity caps in pure `WeatherFxModel`, headless-tested.
+- **Extra scenery outside the fence**: 62 items per circuit, all
+  8 circuits — 12 marquees/tents, 20 flag poles, 14 parked cars,
+  8 campers/caravans, 8 picnic shelters. Placement via
+  `SceneryPlacement.extraScenery`: every footprint behind fence +
+  margin against the whole circuit and outside the circuit loop,
+  grounded on terrain, dense-tested (min slack positive all
+  circuits). Offline proof:
+  your_files/MT09-v1.9.29-weather-scenery-offline.png (placement
+  geometry + FX caps; does not prove in-game GL/lighting).
+
+Headless tests: 2,607 PASS.
+
 ---
 
 ## Cloning this repository: restore binary assets first
@@ -1457,3 +1480,7 @@ Binary assets (audio, textures, Gen 4 model) are committed as base64
 text because the push route only accepted UTF-8 files. After cloning,
 run `python3 decode-assets.py` to restore and checksum-verify them
 before building. See `ASSETS.md`.
+
+Standing instruction from Justin (2027-01-01): "Push new builds
+automatically" — each new build is pushed to this repository after
+delivery without asking (write approvals still apply).

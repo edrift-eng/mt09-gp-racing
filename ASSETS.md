@@ -20,6 +20,6 @@ python3 decode-assets.py --clean  # optional: also remove the .b64 files
 and base64 part files. The decode script verifies each restored file
 byte-for-byte and fails loudly on any mismatch.
 
-Snapshot of MT-09 GP Racing **v1.9.28** (local commit `43cf4b5`).
+Snapshot of MT-09 GP Racing **v1.9.29** (local commit `9886223`).
 The Gen 4 model is "2025 Yamaha MT-09 SP V4" by VTX, CC BY-NC-SA —
 see README credits. Non-commercial/share-alike terms apply to it.

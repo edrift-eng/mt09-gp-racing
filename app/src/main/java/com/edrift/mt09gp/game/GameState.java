@@ -126,6 +126,8 @@ public final class GameState {
     public volatile float gyroSensitivity = 1f;   // 0.6..1.6
     public volatile float gyroDeadzone = 0.04f;   // 0..0.15
     public volatile boolean perfHudEnabled = false;
+    /** v1.9.29 screen rain droplets + sun glare (Settings toggle). */
+    public volatile boolean weatherFxEnabled = true;
     public volatile float perfFps = 0f, perfFrameMs = 0f;
     /** Haptic event queue: 1 shift, 2 crash, 3 kerb (host consumes). */
     public volatile int hapticEvent = 0;

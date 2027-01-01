@@ -50,7 +50,8 @@ public final class SceneryPlacement {
             PADDOCK = 3, WING = 4, VILLA = 5, MARSHAL = 6,
             SIGN_SPONSOR = 7, SIGN_CORNER = 8, SIGN_DISTANCE = 9,
             SIGN_MARSHAL = 10, GANTRY_SUPPORT = 11, BRIDGE_SUPPORT = 12,
-            CROWD_SURFACE = 13;
+            CROWD_SURFACE = 13, TENT = 14, FLAG_POLE = 15,
+            PARKED_VEHICLE = 16, CAMPER = 17, PICNIC_SHELTER = 18;
 
     private SceneryPlacement() {}
 
@@ -408,6 +409,80 @@ public final class SceneryPlacement {
         return out;
     }
 
+
+    /**
+     * Extra spectator-area scenery (v1.9.29, Justin: "more scenery
+     * assets outside of the fence so it's more visually
+     * appealing"): marquees/tents, flag poles, parked cars,
+     * campers/caravans and picnic shelters. Every footprint must
+     * clear the whole circuit behind fence + margin AND sit
+     * outside the circuit loop, same hard rule as crowd pavilions.
+     */
+    public static List<Item> extraScenery(TrackData t) {
+        List<Item> out = new ArrayList<Item>();
+        // marquees / tents in spectator areas
+        for (int i = 0; i < 12; i++) {
+            float frac = (i + 0.5f) / 12f;
+            int side = i % 2 == 0 ? 1 : -1;
+            add(out, placeExtra(t, TENT, i, frac * t.length, side,
+                    t.width / 2 + 38f + (i % 3) * 9f,
+                    6f, 4f, true, 0, 0, true));
+        }
+        // tall flag poles lining spectator banks
+        for (int i = 0; i < 20; i++) {
+            float frac = i / 20f + 0.013f;
+            int side = i % 2 == 0 ? -1 : 1;
+            add(out, placeExtra(t, FLAG_POLE, i, frac * t.length, side,
+                    t.width / 2 + 26f, 0.4f, 0.4f, true, 0, 0, true));
+        }
+        // parked cars in outer car parks
+        for (int i = 0; i < 14; i++) {
+            float frac = (i + 0.25f) / 14f;
+            int side = i % 2 == 0 ? 1 : -1;
+            add(out, placeExtra(t, PARKED_VEHICLE, i, frac * t.length, side,
+                    t.width / 2 + 48f + (i % 4) * 7f,
+                    2.3f, 1.0f, true, 0, 0, true));
+        }
+        // campers / caravans further out
+        for (int i = 0; i < 8; i++) {
+            float frac = (i + 0.7f) / 8f;
+            int side = i % 2 == 0 ? -1 : 1;
+            add(out, placeExtra(t, CAMPER, i, frac * t.length, side,
+                    t.width / 2 + 62f + (i % 3) * 11f,
+                    3.6f, 1.3f, true, 0, 0, true));
+        }
+        // picnic shelters
+        for (int i = 0; i < 8; i++) {
+            float frac = (i + 0.1f) / 8f;
+            int side = i % 2 == 0 ? 1 : -1;
+            add(out, placeExtra(t, PICNIC_SHELTER, i, frac * t.length, side,
+                    t.width / 2 + 33f + (i % 2) * 8f,
+                    3.2f, 2.2f, true, 0, 0, true));
+        }
+        return out;
+    }
+
+
+    /** Extra-scenery placement with a circuit-wide retry: if the
+     *  preferred spot cannot clear fence + outside-loop (tight
+     *  infield geometry, e.g. Silverstone), scan other fractions
+     *  around the lap before giving up, so counts stay full. */
+    private static Item placeExtra(TrackData t, int kind, int index,
+                                   float s, int side, float lat,
+                                   float halfLen, float halfDepth,
+                                   boolean allowFlip, float aux1,
+                                   float aux2, boolean outside) {
+        Item it = place(t, kind, index, s, side, lat, halfLen,
+                halfDepth, allowFlip, aux1, aux2, outside);
+        if (it != null) return it;
+        for (int k = 1; k <= 24 && it == null; k++) {
+            float ss = s + k * t.length / 24f;
+            it = place(t, kind, index, ss, side, lat + 20f, halfLen,
+                    halfDepth, allowFlip, aux1, aux2, outside);
+        }
+        return it;
+    }
+
     /** Every structure the renderer places, for tests/proof. */
     public static List<Item> all(TrackData t) {
         List<Item> out = new ArrayList<Item>();
@@ -417,6 +492,7 @@ public final class SceneryPlacement {
         out.addAll(signs(t));
         out.addAll(gantrySupports(t));
         out.addAll(bridgeSupports(t));
+        out.addAll(extraScenery(t));
         return out;
     }
 
@@ -436,6 +512,11 @@ public final class SceneryPlacement {
             case GANTRY_SUPPORT: return "gantry-support";
             case BRIDGE_SUPPORT: return "bridge-support";
             case CROWD_SURFACE: return "crowd-surface";
+            case TENT: return "tent";
+            case FLAG_POLE: return "flag-pole";
+            case PARKED_VEHICLE: return "parked-vehicle";
+            case CAMPER: return "camper";
+            case PICNIC_SHELTER: return "picnic-shelter";
             default: return "kind" + kind;
         }
     }

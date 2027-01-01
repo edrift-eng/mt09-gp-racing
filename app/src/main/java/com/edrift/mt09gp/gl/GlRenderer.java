@@ -2166,6 +2166,7 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
         // pit building, tower, paddock, gantry
         buildPits(opaque, trans, t);
         buildMarshalPosts(opaque, t);
+        buildExtraScenery(opaque, trans, t, rng);
         // tyre marbles offline + static skid decals in braking zones
         buildMarbles(opaque, t, rng);
         buildSkidDecals(trans, t);
@@ -2238,6 +2239,116 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
             addOrientedBox(b, it.wx(-1.15f, 0), gy + 4.7f, it.wz(-1.15f, 0),
                     it.tx, it.tz, 1.5f, 0.95f, 0.08f,
                     col(flagCols[it.index % flagCols.length]), 0f);
+        }
+    }
+
+
+    /** Extra spectator scenery (v1.9.29): marquees, flag poles,
+     *  parked cars, campers, picnic shelters. Placement from
+     *  SceneryPlacement.extraScenery: every footprint behind the
+     *  fence and outside the circuit loop, grounded on terrain. */
+    private void buildExtraScenery(Builder b, Builder trans,
+                                   TrackData t, Random rng) {
+        int[] tentCols = {0xFFF2F2F2, 0xFFD5001C, 0xFF2456C8,
+                0xFFF2A900, 0xFF1E9E4A, 0xFFFF7A1A};
+        int[] carCols = {0xFFC0C6CE, 0xFF22262C, 0xFF8A1E1E,
+                0xFF2456C8, 0xFFF2F2F2, 0xFF3E6E4E, 0xFFF2A900};
+        for (SceneryPlacement.Item it : SceneryPlacement.extraScenery(t)) {
+            float gy = TerrainProfile.heightAt(t, it.cx, it.cz) - 0.1f;
+            switch (it.kind) {
+                case SceneryPlacement.TENT: {
+                    float[] tc = col(tentCols[it.index % tentCols.length]);
+                    addContactShadow(trans, it.cx + 2f, gy + 0.22f,
+                            it.cz + 1.2f, 7.5f, 5f, 0.32f);
+                    addOrientedBox(b, it.cx, gy + 1.5f, it.cz, it.tx, it.tz,
+                            11f, 3.0f, 7f, col(0xFFF4F1E8), 0f);
+                    // peaked marquee roof: two slabs meeting at ridge
+                    for (int e = -1; e <= 1; e += 2)
+                        addOrientedBox(b, it.wx(0, e * 1.8f), gy + 3.9f,
+                                it.wz(0, e * 1.8f), it.tx, it.tz,
+                                12f, 0.35f, 4.4f, tc, 0f);
+                    addOrientedBox(b, it.cx, gy + 4.9f, it.cz, it.tx, it.tz,
+                            12f, 0.5f, 0.7f, tc, 0f);
+                    for (int px = -1; px <= 1; px += 2)
+                        for (int pz = -1; pz <= 1; pz += 2)
+                            addOrientedBox(b, it.wx(px * 5.2f, pz * 3.2f),
+                                    gy + 1.6f, it.wz(px * 5.2f, pz * 3.2f),
+                                    it.tx, it.tz, 0.18f, 3.2f, 0.18f,
+                                    col(0xFF6A7078), 6f);
+                    break;
+                }
+                case SceneryPlacement.FLAG_POLE: {
+                    float[] fc = col(tentCols[(it.index * 2 + 1)
+                            % tentCols.length]);
+                    addOrientedBox(b, it.cx, gy + 4.5f, it.cz, it.tx, it.tz,
+                            0.16f, 9.0f, 0.16f, col(0xFFE8ECF0), 6f);
+                    addOrientedBox(b, it.wx(1.35f, 0), gy + 8.1f,
+                            it.wz(1.35f, 0), it.tx, it.tz,
+                            2.7f, 1.5f, 0.08f, fc, 0f);
+                    addOrientedBox(b, it.wx(1.35f, 0), gy + 7.55f,
+                            it.wz(1.35f, 0), it.tx, it.tz,
+                            2.7f, 0.4f, 0.09f, col(0xFFFFFFFF), 0f);
+                    break;
+                }
+                case SceneryPlacement.PARKED_VEHICLE: {
+                    float[] cc = col(carCols[it.index % carCols.length]);
+                    addContactShadow(trans, it.cx + 0.8f, gy + 0.2f,
+                            it.cz + 0.5f, 3.0f, 1.5f, 0.36f);
+                    addOrientedBox(b, it.cx, gy + 0.62f, it.cz, it.tx, it.tz,
+                            4.4f, 0.75f, 1.85f, cc, 0f);
+                    addOrientedBox(b, it.wx(-0.25f, 0), gy + 1.22f,
+                            it.wz(-0.25f, 0), it.tx, it.tz,
+                            2.3f, 0.62f, 1.7f, col(0xFF1A2836), 10f);
+                    for (int wx2 = -1; wx2 <= 1; wx2 += 2)
+                        for (int wz2 = -1; wz2 <= 1; wz2 += 2)
+                            addOrientedBox(b,
+                                    it.wx(wx2 * 1.55f, wz2 * 0.85f),
+                                    gy + 0.34f,
+                                    it.wz(wx2 * 1.55f, wz2 * 0.85f),
+                                    it.tx, it.tz, 0.68f, 0.68f, 0.24f,
+                                    col(0xFF14161A), 0f);
+                    break;
+                }
+                case SceneryPlacement.CAMPER: {
+                    addContactShadow(trans, it.cx + 1.2f, gy + 0.2f,
+                            it.cz + 0.7f, 4.4f, 1.8f, 0.34f);
+                    addOrientedBox(b, it.cx, gy + 1.55f, it.cz, it.tx, it.tz,
+                            7.0f, 2.5f, 2.5f, col(0xFFF4F1E8), 14f);
+                    addOrientedBox(b, it.cx, gy + 2.95f, it.cz, it.tx, it.tz,
+                            7.2f, 0.3f, 2.7f, col(0xFF8A94A4), 16f);
+                    addOrientedBox(b, it.wx(0, -it.side * 1.28f), gy + 1.9f,
+                            it.wz(0, -it.side * 1.28f), it.tx, it.tz,
+                            5.6f, 0.8f, 0.08f, col(0xFF1A2836), 10f);
+                    addOrientedBox(b, it.wx(0, -it.side * 1.28f), gy + 0.85f,
+                            it.wz(0, -it.side * 1.28f), it.tx, it.tz,
+                            6.4f, 0.35f, 0.08f,
+                            col(tentCols[it.index % tentCols.length]), 0f);
+                    for (int wx2 = -1; wx2 <= 1; wx2 += 2)
+                        addOrientedBox(b, it.wx(wx2 * 2.4f, 0), gy + 0.38f,
+                                it.wz(wx2 * 2.4f, 0), it.tx, it.tz,
+                                0.76f, 0.76f, 2.3f, col(0xFF14161A), 0f);
+                    break;
+                }
+                default: { // PICNIC_SHELTER
+                    addContactShadow(trans, it.cx + 1.4f, gy + 0.2f,
+                            it.cz + 0.8f, 4.2f, 3.0f, 0.32f);
+                    for (int px = -1; px <= 1; px += 2)
+                        for (int pz = -1; pz <= 1; pz += 2)
+                            addOrientedBox(b, it.wx(px * 2.8f, pz * 1.8f),
+                                    gy + 1.35f, it.wz(px * 2.8f, pz * 1.8f),
+                                    it.tx, it.tz, 0.22f, 2.7f, 0.22f,
+                                    col(0xFF5A4632), 0f);
+                    addOrientedBox(b, it.cx, gy + 2.95f, it.cz, it.tx, it.tz,
+                            6.8f, 0.3f, 4.6f, col(0xFF7A4A3A), 16f);
+                    addOrientedBox(b, it.cx, gy + 0.85f, it.cz, it.tx, it.tz,
+                            3.4f, 0.18f, 1.1f, col(0xFF8A6A4E), 0f);
+                    for (int e = -1; e <= 1; e += 2)
+                        addOrientedBox(b, it.wx(0, e * 1.05f), gy + 0.55f,
+                                it.wz(0, e * 1.05f), it.tx, it.tz,
+                                3.4f, 0.15f, 0.45f, col(0xFF8A6A4E), 0f);
+                    break;
+                }
+            }
         }
     }
 

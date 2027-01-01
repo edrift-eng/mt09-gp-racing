@@ -7,7 +7,9 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.view.MotionEvent;
 import android.view.View;
@@ -97,13 +99,13 @@ public final class HudView extends View {
             switch (game.phase) {
                 case SPLASH: drawSplash(c, t); break;
                 case MENU: drawMenu(c, t); break;
-                case CINEMATIC: drawCinematic(c); drawControls(c); break;
-                case COUNTDOWN: drawHud(c); drawCountdown(c); drawControls(c); break;
-                case RACE: drawHud(c); drawControls(c); break;
+                case CINEMATIC: drawWeatherFx(c, t); drawCinematic(c); drawControls(c); break;
+                case COUNTDOWN: drawWeatherFx(c, t); drawHud(c); drawCountdown(c); drawControls(c); break;
+                case RACE: drawWeatherFx(c, t); drawHud(c); drawControls(c); break;
                 case PAUSED: drawHud(c); drawPause(c); break;
                 case FINISH: drawHud(c); drawFinish(c); break;
                 case PHOTO: drawPhoto(c); break;
-                case REPLAY: drawHud(c); drawReplay(c); break;
+                case REPLAY: drawWeatherFx(c, t); drawHud(c); drawReplay(c); break;
             }
         }
         if (game.penaltyMessageTimer > 0 && game.penaltyMessage.length() > 0
@@ -136,6 +138,84 @@ public final class HudView extends View {
         }
         postInvalidateDelayed(16);
     }
+
+
+    /**
+     * v1.9.29 screen weather (Justin): sparse rain droplets/streaks
+     * on the lens in rain, subtle sun glare facing the sun when
+     * sunny. Drawn UNDER the HUD/controls so nothing is obscured;
+     * intensity caps live in WeatherFxModel. Deterministic drop
+     * field (hash of index) animated by time + speed: drops drift
+     * down at rest, streak sideways as airflow rises, and cycle so
+     * the lens keeps clearing. ~34 tiny ovals max: negligible cost.
+     */
+    private void drawWeatherFx(Canvas c, float t) {
+        if (!game.weatherFxEnabled || w <= 0) return;
+        if (game.weather == GameState.Weather.RAIN) {
+            int n = com.edrift.mt09gp.game.WeatherFxModel
+                    .dropletCount(game.speed);
+            float alpha = com.edrift.mt09gp.game.WeatherFxModel
+                    .dropletAlpha(game.speed);
+            float streak = com.edrift.mt09gp.game.WeatherFxModel
+                    .streakFactor(game.speed);
+            paint.setStyle(Paint.Style.FILL);
+            for (int i = 0; i < n; i++) {
+                float h1 = frac((float) Math.sin(i * 127.1f) * 43758.5453f);
+                float h2 = frac((float) Math.sin(i * 311.7f + 74.7f) * 28001.8384f);
+                float life = frac(h2 + t * (0.05f + 0.10f * streak)
+                        + i * 0.037f);
+                float fade = (float) Math.sin(life * Math.PI);
+                float x = (h1 + streak * life * 0.10f) % 1f;
+                float y = 0.06f + 0.86f * frac(h2 + life
+                        * (0.10f + 0.25f * (1f - streak)));
+                float r = u * (0.55f + h1 * 0.75f);
+                int a = Math.round(255f * alpha * fade);
+                if (a < 4) continue;
+                paint.setColor(Color.argb(a, 205, 225, 245));
+                rect.set(x * w - r * (1f + streak * 2.2f), y * h - r,
+                        x * w + r * (1f + streak * 2.2f), y * h + r);
+                c.drawOval(rect, paint);
+                paint.setColor(Color.argb(a / 2, 255, 255, 255));
+                rect.set(x * w - r * 0.35f, y * h - r * 0.55f,
+                        x * w + r * 0.35f, y * h - r * 0.05f);
+                c.drawOval(rect, paint);
+            }
+        } else if (game.weather == GameState.Weather.SUNNY
+                && game.track != null) {
+            float[] sun = com.edrift.mt09gp.game.CircuitLighting
+                    .forTheme(game.track.theme).heroSunDirection();
+            float fx = (float) Math.sin(game.heading);
+            float fz = -(float) Math.cos(game.heading);
+            float g = com.edrift.mt09gp.game.WeatherFxModel
+                    .glareStrength(fx, fz, sun[0], sun[2]);
+            if (g < 0.01f) return;
+            float gx = com.edrift.mt09gp.game.WeatherFxModel
+                    .glareScreenX(fx, fz, sun[0], sun[2]) * w;
+            float gy = h * 0.30f;
+            float rad = Math.max(w, h) * 0.55f;
+            int a = Math.round(255f * g);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(new RadialGradient(gx, gy, rad,
+                    new int[]{Color.argb(a, 255, 240, 205),
+                            Color.argb(a / 3, 255, 214, 150),
+                            Color.argb(0, 255, 214, 150)},
+                    new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h, paint);
+            paint.setShader(null);
+            // small lens ghosts along the sun-centre axis, capped faint
+            for (int i = 1; i <= 3; i++) {
+                float f = i * 0.28f;
+                float lx = gx + (w / 2f - gx) * f;
+                float ly = gy + (h / 2f - gy) * f;
+                float lr = u * (2.2f + i * 1.6f);
+                paint.setColor(Color.argb(Math.round(a * 0.20f),
+                        180, 220, 255));
+                c.drawCircle(lx, ly, lr, paint);
+            }
+        }
+    }
+
+    private static float frac(float v) { return v - (float) Math.floor(v); }
 
     private void text(Canvas c, String s, float x, float y, float size, int colour,
                       Paint.Align align, boolean bold, boolean italic) {
@@ -655,9 +735,11 @@ public final class HudView extends View {
             game.rewindEnabled ? "REWIND: ON (3/race)" : "REWIND: OFF",
             (game.generousLimits ? "TRACK LIMITS: GENEROUS"
                     : "TRACK LIMITS: STRICT")
-                    + (game.cornerFeedbackEnabled ? " + GRADES" : "")};
+                    + (game.cornerFeedbackEnabled ? " + GRADES" : ""),
+            game.weatherFxEnabled ? "WEATHER FX (RAIN/GLARE): ON"
+                    : "WEATHER FX (RAIN/GLARE): OFF"};
         for (int i = 0; i < rows.length; i++)
-            button(c, MenuLayout.overlayRow(w, h, i, 5),
+            button(c, MenuLayout.overlayRow(w, h, i, 6),
                     rows[i] + "  \u25B8", false, false);
     }
 
@@ -1499,9 +1581,10 @@ public final class HudView extends View {
                 if (listener != null) listener.onSettingsChanged();
                 return;
             }
-            for (int i = 0; i < 5; i++) {
+            int rowCount = showSettings ? 6 : 5;
+            for (int i = 0; i < rowCount; i++) {
                 if (!MenuLayout.in(x, y,
-                        MenuLayout.overlayRow(w, h, i, 5))) continue;
+                        MenuLayout.overlayRow(w, h, i, rowCount))) continue;
                 if (showSetup) {
                     com.edrift.mt09gp.game.BikeSetup su = game.setup();
                     if (i == 0) su.cyclePreset();
@@ -1518,6 +1601,8 @@ public final class HudView extends View {
                             game.gyroDeadzone >= 0.15f ? 0f
                                     : game.gyroDeadzone + 0.03f;
                     else if (i == 3) game.rewindEnabled = !game.rewindEnabled;
+                    else if (i == 5) game.weatherFxEnabled =
+                            !game.weatherFxEnabled;
                     else {
                         if (game.generousLimits && game.cornerFeedbackEnabled)
                             game.cornerFeedbackEnabled = false;

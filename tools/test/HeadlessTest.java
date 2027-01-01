@@ -19,6 +19,7 @@ import com.edrift.mt09gp.game.SurfaceGrip;
 import com.edrift.mt09gp.game.TerrainProfile;
 import com.edrift.mt09gp.game.SceneryPlacement;
 import com.edrift.mt09gp.game.TreePlacement;
+import com.edrift.mt09gp.game.WeatherFxModel;
 import com.edrift.mt09gp.game.WorldBuildGate;
 import com.edrift.mt09gp.gl.BikeAtlas;
 import com.edrift.mt09gp.gl.SignageAtlas;
@@ -3576,6 +3577,67 @@ public class HeadlessTest {
                     check(false, "v1.9.28 crowd wiring readable: " + e);
                 }
             }
+
+        // --- v1.9.29 weather FX caps + extra scenery clearance ---
+        {
+            check(WeatherFxModel.dropletCount(0f) == 10
+                            && WeatherFxModel.dropletCount(55f)
+                                    == WeatherFxModel.MAX_DROPLETS
+                            && WeatherFxModel.dropletCount(200f)
+                                    == WeatherFxModel.MAX_DROPLETS,
+                    "v1.9.29 rain droplets sparse + capped");
+            check(WeatherFxModel.dropletAlpha(0f) < 0.2f
+                            && WeatherFxModel.dropletAlpha(200f)
+                                    <= WeatherFxModel.MAX_DROP_ALPHA,
+                    "v1.9.29 droplet alpha subtle capped");
+            check(WeatherFxModel.glareStrength(0f, -1f, 0f, -1f)
+                            == WeatherFxModel.MAX_GLARE
+                            && WeatherFxModel.glareStrength(0f, -1f, 0f, 1f) == 0f
+                            && WeatherFxModel.glareStrength(0f, -1f, 1f, 0f) == 0f,
+                    "v1.9.29 glare only facing sun, capped no whiteout");
+            check(WeatherFxModel.glareScreenX(0f, -1f, 1f, 0f) > 0.5f
+                            && WeatherFxModel.glareScreenX(0f, -1f, -1f, 0f) < 0.5f
+                            && Math.abs(WeatherFxModel.glareScreenX(
+                                    0f, -1f, 0f, -1f) - 0.5f) < 0.01f,
+                    "v1.9.29 glare screen position follows sun side");
+            try {
+                for (String id : TrackData.IDS) {
+                    TrackData rt = realTrack(id);
+                    java.util.List<SceneryPlacement.Item> extra =
+                            SceneryPlacement.extraScenery(rt);
+                    float req = SceneryPlacement.requiredDistance(rt);
+                    float slack = Float.MAX_VALUE;
+                    boolean outside = true;
+                    int[] kinds = new int[19];
+                    for (SceneryPlacement.Item it : extra) {
+                        kinds[it.kind]++;
+                        slack = Math.min(slack,
+                                SceneryPlacement.footprintMinDistance(rt,
+                                        it.cx, it.cz, it.tx, it.tz,
+                                        it.halfLen, it.halfDepth) - req);
+                        outside &= !SceneryPlacement.insideTrackLoop(
+                                rt, it.cx, it.cz);
+                    }
+                    check(extra.size() == 62 && slack > 0f && outside
+                                    && kinds[SceneryPlacement.TENT] == 12
+                                    && kinds[SceneryPlacement.FLAG_POLE] == 20
+                                    && kinds[SceneryPlacement.PARKED_VEHICLE] == 14
+                                    && kinds[SceneryPlacement.CAMPER] == 8
+                                    && kinds[SceneryPlacement.PICNIC_SHELTER] == 8,
+                            id + " v1.9.29 extra scenery 62 behind fence "
+                                    + "outside loop slack="
+                                    + String.format("%.2f", slack));
+                }
+                String hud = new String(java.nio.file.Files.readAllBytes(
+                        java.nio.file.Paths.get("app/src/main/java/com/"
+                                + "edrift/mt09gp/ui/HudView.java")), "UTF-8");
+                check(hud.contains("drawWeatherFx(c, t); drawHud(c)")
+                                && hud.contains("WEATHER FX (RAIN/GLARE)"),
+                        "v1.9.29 weather fx under HUD + settings toggle");
+            } catch (Exception e) {
+                check(false, "v1.9.29 tests readable: " + e);
+            }
+        }
         System.out.println(failures == 0 ? "ALL PASS" : failures + " FAILURES");
         if (failures > 0) System.exit(1);
     }
