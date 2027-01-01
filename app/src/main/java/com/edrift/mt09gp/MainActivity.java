@@ -630,12 +630,15 @@ public final class MainActivity extends Activity implements SensorEventListener,
                 boolean wantMusic = game.musicEnabled
                         && phase != GameState.Phase.SPLASH
                         && phase != GameState.Phase.INTRO;
+                // v1.9.39: FINISH excluded — engine fades out quickly
+                // on crossing the line instead of looping at the
+                // frozen finish rpm (Justin: sound stuck after race).
+                // Results/quit/menu transitions already stop it.
                 boolean wantEngine = phase != GameState.Phase.PHOTO
                         && phase != GameState.Phase.REPLAY
                         && (phase == GameState.Phase.CINEMATIC
                         || phase == GameState.Phase.COUNTDOWN
-                        || phase == GameState.Phase.RACE
-                        || phase == GameState.Phase.FINISH);
+                        || phase == GameState.Phase.RACE);
                 if (audio.isInstrumental() != game.musicInstrumental) {
                     audio.setInstrumental(game.musicInstrumental);
                     if (musicOn) { audio.stopMusic(); musicOn = false; }

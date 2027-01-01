@@ -2197,7 +2197,7 @@ public class HeadlessTest {
             // Off-track vs on-track, Gen1 cloudy, straight-line held
             // at a fixed lateral (centre vs beyond kerb).
             float[] latCases = {0f, pi2.width * 0.5f + 4f};
-            double[] accelT = new double[2], brakeD = new double[2], coastV = new double[2];
+            double[] accelT = new double[2], brakeD = new double[2], coastV = new double[2], accelV = new double[2];
             for (int c = 0; c < 2; c++) {
                 GameState ag = new GameState();
                 ag.gen = 1; ag.generousLimits = false; ag.weatherLocked = true;
@@ -2215,6 +2215,7 @@ public class HeadlessTest {
                     ag.update(1f / 60f); t += 1.0 / 60;
                     if (ag.speedKmh() >= 100) accelT[c] = t;
                 }
+                accelV[c] = ag.speedKmh();
                 GameState bg = new GameState();
                 bg.gen = 1; bg.generousLimits = false; bg.weatherLocked = true;
                 bg.weather = GameState.Weather.CLOUDY;
@@ -2250,12 +2251,21 @@ public class HeadlessTest {
             }
             System.out.printf("OFFTRACK gen1 cloudy 0-100 on=%.2f off=%.2f brake on=%.1fm off=%.1fm coast3s on=%.2f off=%.2f m/s%n",
                     accelT[0], accelT[1], brakeD[0], brakeD[1], coastV[0], coastV[1]);
-            check(accelT[1] > accelT[0] * 1.5 && accelT[1] < accelT[0] * 2.6,
-                    "off-track accel about half rate t on=" + accelT[0] + " off=" + accelT[1]);
+            // v1.9.39: surface drag caps off-track full-throttle
+            // speed near the 60 km/h floor, so 100 km/h is never
+            // reached off track (supersedes half-rate 0-100).
+            check(accelT[1] < 0 && accelV[1] > 55 && accelV[1] < 80,
+                    "off-track drag caps accel near 60kmh t on=" + accelT[0]
+                            + " offFinalKmh=" + accelV[1]);
             check(brakeD[1] < brakeD[0] * 0.65,
                     "off-track braking much shorter dist on=" + brakeD[0] + " off=" + brakeD[1]);
-            check(Math.abs(coastV[1] - coastV[0]) < 0.6,
-                    "coasting decel unchanged off track on=" + coastV[0] + " off=" + coastV[1]);
+            // v1.9.39: coasting off track gets surface drag down
+            // to the 60 km/h floor (supersedes unchanged coast).
+            check(coastV[1] < coastV[0] - 5
+                            && Math.abs(coastV[1]
+                                    - GameState.OFF_TRACK_DRAG_FLOOR_MS) < 0.6,
+                    "coasting off track drags to 60kmh floor on=" + coastV[0]
+                            + " off=" + coastV[1]);
         }
 
         // --- cluster black bar (v1.9.3): pitched screen top edge must
@@ -3913,6 +3923,72 @@ public class HeadlessTest {
                         "v1.9.33 turn arrow HUD wiring");
             } catch (Exception e) {
                 check(false, "v1.9.33 wiring readable: " + e);
+            }
+            // v1.9.39 off-track surface drag: grass -10%/500ms,
+            // gravel -20%, other -15%, 60 km/h floor.
+            {
+                float v180 = 180f / 3.6f;
+                java.util.function.BiFunction<Integer, Float, Float> sim =
+                        (surf, secs) -> {
+                            float v = v180;
+                            for (float t = 0; t < secs; t += 0.5f)
+                                v = GameState.applyOffTrackDrag(v, v,
+                                        0.5f, surf, true);
+                            return v * 3.6f;
+                        };
+                check(Math.abs(sim.apply(FxAudioModel.SURFACE_GRASS, 1f)
+                                - 145.8f) < 0.1f
+                        && Math.abs(sim.apply(FxAudioModel.SURFACE_GRASS, 2f)
+                                - 118.1f) < 0.1f
+                        && Math.abs(sim.apply(FxAudioModel.SURFACE_GRAVEL, 1f)
+                                - 115.2f) < 0.1f
+                        && Math.abs(sim.apply(FxAudioModel.SURFACE_GRAVEL, 2f)
+                                - 73.7f) < 0.1f
+                        && Math.abs(sim.apply(FxAudioModel.SURFACE_ASPHALT, 1f)
+                                - 130.1f) < 0.1f
+                        && Math.abs(sim.apply(FxAudioModel.SURFACE_ASPHALT, 2f)
+                                - 94.0f) < 0.1f,
+                        "v1.9.39 off-track drag 180kmh grass/gravel/other"
+                                + " 1s=" + sim.apply(FxAudioModel.SURFACE_GRASS, 1f)
+                                + "/" + sim.apply(FxAudioModel.SURFACE_GRAVEL, 1f)
+                                + "/" + sim.apply(FxAudioModel.SURFACE_ASPHALT, 1f));
+                float floor = GameState.OFF_TRACK_DRAG_FLOOR_MS;
+                float v = 65f / 3.6f;
+                for (int i = 0; i < 20; i++)
+                    v = GameState.applyOffTrackDrag(v, v + 0.1f, 0.5f,
+                            FxAudioModel.SURFACE_GRAVEL, true);
+                check(v * 3.6f >= 59.9f && v * 3.6f < 61.5f
+                        && GameState.applyOffTrackDrag(59f / 3.6f,
+                                59f / 3.6f + 1f, 0.5f,
+                                FxAudioModel.SURFACE_GRAVEL, true)
+                                > 59f / 3.6f
+                        && GameState.applyOffTrackDrag(v180, 10f, 0.5f,
+                                FxAudioModel.SURFACE_GRASS, true) == 10f
+                        && GameState.applyOffTrackDrag(v180, v180, 0.5f,
+                                FxAudioModel.SURFACE_GRASS, false) == v180,
+                        "v1.9.39 drag 60kmh floor, accel below, brake below");
+            }
+            // v1.9.39 finish audio: FINISH not in wantEngine,
+            // quick engine fade tau.
+            try {
+                String main = new String(java.nio.file.Files.readAllBytes(
+                        java.nio.file.Paths.get("app/src/main/java/com/"
+                                + "edrift/mt09gp/MainActivity.java")),
+                        "UTF-8");
+                String audio = new String(java.nio.file.Files.readAllBytes(
+                        java.nio.file.Paths.get("app/src/main/java/com/"
+                                + "edrift/mt09gp/audio/AudioEngine.java")),
+                        "UTF-8");
+                int wi = main.indexOf("boolean wantEngine");
+                String want = wi >= 0
+                        ? main.substring(wi, Math.min(main.length(), wi + 420))
+                        : "";
+                check(want.contains("Phase.RACE")
+                        && !want.contains("Phase.FINISH")
+                        && audio.contains("ENGINE_FADE_TAU_S = 0.12f"),
+                        "v1.9.39 finish engine fade wiring");
+            } catch (Exception e) {
+                check(false, "v1.9.39 wiring readable: " + e);
             }
         }
         System.out.println(failures == 0 ? "ALL PASS" : failures + " FAILURES");

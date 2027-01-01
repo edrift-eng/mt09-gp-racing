@@ -370,6 +370,56 @@ public final class GameState {
                 + (generousLimits ? 3f : 0f);
     }
 
+    // --- v1.9.39 off-track surface drag (Justin) ---
+    // Beyond the road edge, speed decays multiplicatively:
+    // grass -10% per 500 ms, gravel/dirt -20% per 500 ms, all
+    // other off-track areas (kerb / paved runoff) -15% per
+    // 500 ms. The drag alone never forces speed below 60 km/h:
+    // at or under 60 km/h it does not apply at all, so the rider
+    // can accelerate back; braking/crashing can still go below.
+    // This composes with the v1.9.8 rules (drive accel halves,
+    // braking doubles off track); coasting off track now also
+    // gets this surface drag (supersedes "coasting unchanged"
+    // for off-track only).
+    public static final float OFF_TRACK_GRASS_DRAG = 0.10f;
+    public static final float OFF_TRACK_GRAVEL_DRAG = 0.20f;
+    public static final float OFF_TRACK_OTHER_DRAG = 0.15f;
+    public static final float OFF_TRACK_DRAG_FLOOR_MS = 60f / 3.6f;
+
+    /** Drag fraction per 500 ms for an FxAudioModel surface code. */
+    public static float offTrackDragRate(int surface) {
+        if (surface == com.edrift.mt09gp.audio.FxAudioModel.SURFACE_GRASS)
+            return OFF_TRACK_GRASS_DRAG;
+        if (surface == com.edrift.mt09gp.audio.FxAudioModel.SURFACE_GRAVEL)
+            return OFF_TRACK_GRAVEL_DRAG;
+        return OFF_TRACK_OTHER_DRAG;
+    }
+
+    /**
+     * Apply off-track surface drag for one step.
+     *
+     * @param speedBefore speed at step start (m/s)
+     * @param speedAfter  speed after engine/brake/drag accel (m/s)
+     * @param dt          step seconds
+     * @param surface     FxAudioModel surface code at the bike
+     * @param offRoad     beyond the road edge (kerb counts)
+     * @return speed after surface drag; drag caps speed at
+     *         max(60 km/h, speedBefore * (1-rate)^(dt/0.5)) but
+     *         never raises speed or undoes braking below that.
+     */
+    public static float applyOffTrackDrag(float speedBefore,
+                                          float speedAfter, float dt,
+                                          int surface, boolean offRoad) {
+        if (!offRoad || dt <= 0f
+                || speedBefore <= OFF_TRACK_DRAG_FLOOR_MS)
+            return speedAfter;
+        double factor = Math.pow(1.0 - offTrackDragRate(surface),
+                dt / 0.5);
+        float cap = Math.max(OFF_TRACK_DRAG_FLOOR_MS,
+                (float) (speedBefore * factor));
+        return Math.min(speedAfter, cap);
+    }
+
     public void startRace(TrackData t) {
         track = t;
         rollWeather();
@@ -750,11 +800,16 @@ public final class GameState {
         float accel = dynAccel - drag + gravity;
         if (reversing) accel = 0;
         else if (speed <= 0.1f && brake > 0.3f) accel = Math.min(accel, 0);
-        // v1.9.8: no extra grass/gravel drag. Off track, drive
-        // acceleration halves and braking deceleration doubles
-        // (BikeDynamics); coasting/engine-braking/drag deceleration
-        // is exactly as on track, so the bike no longer bogs down.
+        // v1.9.8: off track, drive acceleration halves and braking
+        // deceleration doubles (BikeDynamics). v1.9.39 adds the
+        // surface drag below (grass/gravel/other, 60 km/h floor).
+        float speedBefore = speed;
         speed += accel * dt;
+        if (!reversing) {
+            speed = applyOffTrackDrag(speedBefore, speed, dt,
+                    audioSurface,
+                    Math.abs(lateral) > track.width * 0.5f);
+        }
         if (!reversing && speed < 0) speed = 0;
         if (speed > 70f) speed = 70f;
 

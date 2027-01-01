@@ -175,6 +175,9 @@ public final class AudioEngine {
     private float overrunS;
     private float stopPitchS = 1f;
 
+    /** Engine-off fade time constant (s), v1.9.39 quick fade. */
+    static final float ENGINE_FADE_TAU_S = 0.12f;
+
     // Mix gains (block start values; ends are computed per block).
     private float engineGain;
     private float engineLevelS = 0.4f;
@@ -893,9 +896,11 @@ public final class AudioEngine {
         }
 
         // --- Mix gain targets, interpolated across the block ---
+        // v1.9.39: engine-off fade tau 0.12 s (was 0.18) so the
+        // note dies quickly after finish/quit, no stuck loop.
         float engineGainEnd = engineGain
                 + ((eng ? engineVolume : 0f) - engineGain)
-                * blockAlpha(dt, eng ? 0.25f : 0.18f);
+                * blockAlpha(dt, eng ? 0.25f : ENGINE_FADE_TAU_S);
 
         float rpmFactor = clamp((effRpm - IDLE_RPM) / 9000f, 0f, 1f);
         float levelTarget = (0.34f + 0.42f * throttleS + 0.18f * rpmFactor)

@@ -1651,3 +1651,23 @@ closer together again please"
   your_files/MT09-v1.9.38-gen2-headlight-old-vs-new-offline.png
 
 Headless tests: 2,628 PASS.
+
+## v1.9.39 (versionCode 58) — finish audio fade + off-track drag
+
+Justin: engine sound stuck after finishing, fade out quickly;
+off-track deceleration grass 10%/500ms, gravel/dirt 20%/500ms,
+other off-track 15%/500ms, capped at 60 km/h.
+
+- FINISH phase no longer keeps the engine running at frozen
+  finish rpm; engine-off fade tau 0.18s -> 0.12s. Results/quit
+  transitions already stopped it.
+- Off-track surface drag (beyond road edge; kerb/paved runoff
+  counts as "other"): multiplicative (1-rate)^(dt/0.5), drag
+  alone never forces below 60 km/h and does not apply at or
+  under 60 km/h, so accelerating back is unimpeded; braking
+  can still go below. Composes with v1.9.8 half drive accel /
+  double braking off track. From 180 km/h coasting: grass
+  145.8 (1s) / 118.1 (2s), gravel 115.2 / 73.7, other
+  130.1 / 94.0 km/h.
+
+Headless tests: 2,631 PASS.
