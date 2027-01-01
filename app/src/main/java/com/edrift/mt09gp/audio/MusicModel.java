@@ -1,20 +1,19 @@
 package com.edrift.mt09gp.audio;
 
 /**
- * Original Eurobeat soundtrack data (pure Java, headless-testable).
+ * Soundtrack data (pure Java, headless-testable).
  *
- * Four original tracks in the Eurobeat genre style. Since v1.9.13 they are
- * finished audio files rendered offline (tools/music/render_soundtrack.py:
- * layered drums/bass/supersaw/guitar/strings/brass, mixing and mastering)
- * and packaged as OGG assets, streamed by MusicPlayer -- no music is
- * synthesised on the fly in game. Vocals are original Japanese lyrics about
- * MT-09 racing voiced with Japanese text-to-speech and pitch-processed onto
- * each chorus melody offline; synthesised voices, not human studio singers.
- * No Initial D songs, melodies, lyrics or samples are used.
- *
- * Vocal phrases are 32 sixteenth steps (2 bars). Notes are semitone offsets
- * from root+24; -99 = rest, -98 = sustain. Vowels: 0=a 1=i 2=u 3=e 4=o,
- * -1 = no new syllable. The vowel sequence follows the romaji chorus.
+ * v1.9.42: free-licensed racing music packaged as OGG assets
+ * (loudness-matched -16 LUFS, silence trimmed):
+ *  - "Exhilarate" Kevin MacLeod (incompetech.com), CC BY 4.0
+ *    https://creativecommons.org/licenses/by/4.0/
+ *  - "Pixel Sprinter" Zane Little Music, CC0 1.0
+ *    https://creativecommons.org/publicdomain/zero/1.0/
+ *  - "Volatile Reaction" Kevin MacLeod (incompetech.com), CC BY 4.0
+ *  - "Technological Messup" Centurion_of_war, CC0 1.0
+ * Authors credited in-game (now-playing + credits) and README.
+ * All instrumental; MUSIC VOCAL/INST both play these files.
+ * Legacy chord/vocal fields retained for data compatibility only.
  */
 public final class MusicModel {
     private MusicModel() {}
@@ -40,6 +39,7 @@ public final class MusicModel {
         public final String[] lyricsEnglish;
         /** Packaged OGG asset played by MusicPlayer (v1.9.13). */
         public String assetPath;
+        public String artist, licence, source;
         /** Rendered duration in seconds (tools/music/soundtrack-report.json). */
         public double durationSeconds;
 
@@ -74,7 +74,7 @@ public final class MusicModel {
     }
 
     public static final Track[] TRACKS = {
-        new Track("Midnight CP3 Heartbeat", "真夜中のCP3の鼓動", 158, 42,
+        new Track("Exhilarate \u2014 Kevin MacLeod", "", 170, 42,
             new int[]{0, -4, 3, 5, 0, -4, 5, 7, 0, -4, 3, 5, -2, 7, 0, 7},
             minor("m..mm.mm.m..m.m."),
             new int[][]{
@@ -101,7 +101,7 @@ public final class MusicModel {
                     "Three heartbeats are shouting",
                     "Open the throttle under the stars",
                     "Grab the road that leads to tomorrow"}),
-        new Track("Phillip Island Sunrise", "フィリップ島の朝日", 146, 47,
+        new Track("Pixel Sprinter \u2014 Zane Little Music", "", 150, 47,
             new int[]{0, 5, 7, 9, 0, 5, 7, 4, 0, 5, 7, 9, 5, 7, 0, 7},
             minor("................"),
             new int[][]{
@@ -128,7 +128,7 @@ public final class MusicModel {
                     "A dream waits beyond the corner",
                     "Bathed in sea wind, shift up",
                     "Race through the Phillip Island morning"}),
-        new Track("Dark Side Overdrive", "ダークサイド・オーバードライブ", 166, 38,
+        new Track("Volatile Reaction \u2014 Kevin MacLeod", "", 155, 38,
             new int[]{0, -2, -4, -5, 0, -2, -4, -5, 0, -2, -4, 3, -7, -5, 0, -5},
             minor("m...m...m...m.m."),
             new int[][]{
@@ -155,7 +155,7 @@ public final class MusicModel {
                     "A black shadow chases the moon",
                     "Leave limits behind",
                     "Burn bright on the dark side"}),
-        new Track("Three Cylinders, One Heart", "三気筒一心", 140, 43,
+        new Track("Technological Messup \u2014 Centurion_of_war", "", 140, 43,
             new int[]{0, -4, 7, 5, 0, -4, 5, 7, 0, -4, 7, 5, 5, 7, 0, 7},
             minor("m.m.m.m.m.m.m.m."),
             new int[][]{
@@ -185,10 +185,23 @@ public final class MusicModel {
     };
 
     static {
-        double[] durations = {61.96, 66.95, 59.03, 69.77};
+        double[] durations = {140.14, 34.52, 163.87, 106.70};
+        String[] artists = {"Kevin MacLeod (incompetech.com)",
+                "Zane Little Music", "Kevin MacLeod (incompetech.com)",
+                "Centurion_of_war"};
+        String[] licences = {"CC BY 4.0", "CC0 1.0", "CC BY 4.0",
+                "CC0 1.0"};
+        String[] sources = {
+                "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300028",
+                "https://opengameart.org/node/155943",
+                "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400039",
+                "https://opengameart.org/node/117317"};
         for (int i = 0; i < TRACKS.length; i++) {
             TRACKS[i].assetPath = "music/track" + i + ".ogg";
             TRACKS[i].durationSeconds = durations[i];
+            TRACKS[i].artist = artists[i];
+            TRACKS[i].licence = licences[i];
+            TRACKS[i].source = sources[i];
         }
     }
 

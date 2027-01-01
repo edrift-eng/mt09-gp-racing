@@ -962,11 +962,15 @@ public final class HudView extends View {
                 "",
                 "Rider suits/helmets are original MotoGP-inspired",
                 "designs; no real rider/team logos or likenesses.",
-                "Eurobeat soundtrack: 4 original tracks rendered",
-                "offline and packaged as audio files (Midnight CP3",
-                "Heartbeat, Phillip Island Sunrise, Dark Side",
-                "Overdrive, Three Cylinders One Heart); Japanese",
-                "TTS vocals pitch-processed offline. Lyrics in README."};
+                "Soundtrack (free licences, authors credited):",
+                "\"Exhilarate\" Kevin MacLeod (incompetech.com)",
+                "CC BY 4.0 creativecommons.org/licenses/by/4.0/",
+                "\"Pixel Sprinter\" Zane Little Music, CC0 1.0",
+                "opengameart.org/node/155943",
+                "\"Volatile Reaction\" Kevin MacLeod",
+                "(incompetech.com), CC BY 4.0",
+                "\"Technological Messup\" Centurion_of_war, CC0",
+                "opengameart.org/node/117317"};
         float lineH = o[3] * 0.755f / lines.length;
         for (int i = 0; i < lines.length; i++)
             textFit(c, lines[i], o[0] + 3f * mu,

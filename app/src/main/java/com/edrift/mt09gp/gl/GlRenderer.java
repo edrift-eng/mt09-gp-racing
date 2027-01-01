@@ -101,7 +101,7 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
     private final Map<String, Integer> decalTextures = new HashMap<String, Integer>();
     private final Map<String, List<GlMesh>> decalMeshes = new HashMap<String, List<GlMesh>>();
     private final Map<String, List<String>> decalTexPaths = new HashMap<String, List<String>>();
-    private GlMesh skyMesh, blobShadow, beamMesh, beamPoolMesh, glowMesh;
+    private GlMesh skyMesh, blobShadow, beamPoolMesh, tailPoolMesh, glowMesh;
     private final List<GlMesh> nightMeshes = new ArrayList<GlMesh>();
     // v1.9.18 racing-line overlay ribbon, rebuilt only when
     // circuit/weather/gen/variant changes (braking zones depend on
@@ -253,8 +253,8 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
         skyMesh = upload(sphere(900f, 24, 14, 1f, 1f, 1f));
         blobShadow = upload(disc(1.15f, 0.55f));
         glowMesh = upload(quad(0.16f, 0.07f));
-        beamMesh = upload(coneBeam());
-        beamPoolMesh = upload(beamPool());
+        beamPoolMesh = upload(beamPool(0xFFFFEFC4, 4.6f, 10.5f));
+        tailPoolMesh = upload(beamPool(0xFFFF2015, 1.15f, 2.6f));
         showcaseFloor = upload(discColoured(2.85f, 0xFF59636E, 1f, 56));
         showcaseRing = upload(annulus(2.85f, 3.02f, 0xFFD5001C, 56));
         createMirrorFbo();
@@ -1433,8 +1433,8 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
             GLES30.glUniform4f(uRiderPose, 0f, 0f, 0f, 0f);
             GLES30.glUniform4f(uHeadPose, 0f, 0f, 0f, 0f);
         }
-        // brake light glow
-        if (brakeLight) {
+        // tail light glow: dim running light, bright on braking
+        if (true) {
             GLES30.glEnable(GLES30.GL_BLEND);
             GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE);
             GLES30.glDepthMask(false);
@@ -1443,7 +1443,7 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
             Matrix.translateM(gm, 0, 0f, 0.94f, 0.86f); // at the tail lens
             float[] gfull = new float[16];
             Matrix.multiplyMM(gfull, 0, bm, 0, gm, 0);
-            GLES30.glUniform1f(uAlpha, 0.85f);
+            GLES30.glUniform1f(uAlpha, brakeLight ? 0.95f : 0.30f);
             drawMesh(glowMesh, gfull);
             GLES30.glUniform1f(uAlpha, 1f);
             GLES30.glDepthMask(true);
@@ -1577,7 +1577,7 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
             rivalLod[i] = lodForDistance(rivalLod[i], (float) Math.sqrt(d));
             dynLod = rivalLod[i];
             drawBike(r.gen, r.colour, true, r.px, r.py, r.pz, r.heading, r.lean,
-                    r.spin, r.rider, false, false);
+                    r.spin, r.rider, false, r.accel < -1.5f);
         }
         // player (skip own bike body in mirror pass; cockpit shows bars/cluster/mirrors)
         boolean cockpit = game.cameraMode == 0 && !mirrorPass
@@ -1639,10 +1639,15 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
         GLES30.glDisable(GLES30.GL_CULL_FACE);
         drawBeam(game.px, game.py, game.pz, game.heading, game.lean,
                 game.gen, alpha);
+        drawTailGlow(game.px, game.py, game.pz, game.heading,
+                game.brake > 0.25f, alpha);
         if (game.mode != GameState.MODE_TIME_TRIAL)
-            for (GameState.Rival r : game.rivals)
+            for (GameState.Rival r : game.rivals) {
                 drawBeam(r.px, r.py, r.pz, r.heading, r.lean, r.gen,
                         alpha * 0.8f);
+                drawTailGlow(r.px, r.py, r.pz, r.heading,
+                        r.accel < -1.5f, alpha * 0.8f);
+            }
         GLES30.glEnable(GLES30.GL_CULL_FACE);
         GLES30.glUniform1f(uAlpha, 1f);
         GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA);
@@ -1661,17 +1666,37 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
         Matrix.translateM(hm, 0, 0f, lampY, lampZ);
         float[] full = new float[16];
         Matrix.multiplyMM(full, 0, bm, 0, hm, 0);
-        GLES30.glUniform1f(uAlpha, alpha);
-        drawMesh(beamMesh, full);
+        // v1.9.42: artificial volumetric cone removed (Justin) -
+        // only the road illumination pool beam pattern remains.
         // Road pool: flattened ellipse ahead of the bike, aligned
         // to heading (not lean) so it stays on the tarmac.
         float[] pm = new float[16];
         Matrix.setIdentityM(pm, 0);
-        float fx = (float) Math.sin(heading), fz = -(float) Math.cos(heading);
+        // v1.9.42: pool follows bike direction incl lean steer-in,
+        // not just track/screen forward.
+        float beamYaw = heading + lean * 0.38f;
+        float fx = (float) Math.sin(beamYaw), fz = -(float) Math.cos(beamYaw);
         Matrix.translateM(pm, 0, px + fx * 11f, py + 0.09f, pz + fz * 11f);
-        Matrix.rotateM(pm, 0, (float) Math.toDegrees(-heading), 0, 1, 0);
-        GLES30.glUniform1f(uAlpha, alpha * 0.85f);
+        Matrix.rotateM(pm, 0, (float) Math.toDegrees(-beamYaw), 0, 1, 0);
+        GLES30.glUniform1f(uAlpha, Math.min(0.5f, alpha * 1.2f));
         drawMesh(beamPoolMesh, pm);
+    }
+
+    /** v1.9.42 tail light: red glow pool on the ground behind the
+     *  bike, dim running light, bright when braking. No cone. */
+    private void drawTailGlow(float px, float py, float pz,
+                              float heading, boolean braking,
+                              float weatherAlpha) {
+        float fx = (float) Math.sin(heading), fz = -(float) Math.cos(heading);
+        float[] pm = new float[16];
+        Matrix.setIdentityM(pm, 0);
+        Matrix.translateM(pm, 0, px - fx * 1.9f, py + 0.08f,
+                pz - fz * 1.9f);
+        Matrix.rotateM(pm, 0, (float) Math.toDegrees(-heading), 0, 1, 0);
+        float base = braking ? 0.55f : 0.16f;
+        GLES30.glUniform1f(uAlpha,
+                Math.min(0.75f, base * (0.45f + weatherAlpha * 2.2f)));
+        drawMesh(tailPoolMesh, pm);
     }
 
 
@@ -3492,44 +3517,10 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
         return b.build();
     }
 
-    /** Wide beam: hotspot core + spill, elliptical rings with
-     *  inverse-distance style alpha falloff (v1.9.40). Local -z
-     *  is forward, lamp at origin, beam angled slightly down. */
-    private MeshData coneBeam() {
-        Builder b = new Builder();
-        float[] c = col(0xFFFFF4D6);
-        int seg = 18;
-        float[] dist = {0f, 3f, 8f, 16f, 26f, 38f};
-        float[] rx = {0.10f, 0.85f, 1.9f, 3.4f, 5.0f, 6.8f};
-        float[] ry = {0.07f, 0.42f, 0.85f, 1.35f, 1.85f, 2.4f};
-        float[] al = {0.95f, 0.62f, 0.38f, 0.20f, 0.10f, 0.0f};
-        for (int ring = 0; ring + 1 < dist.length; ring++) {
-            for (int i = 0; i < seg; i++) {
-                double a0 = i / (double) seg * Math.PI * 2;
-                double a1 = (i + 1) / (double) seg * Math.PI * 2;
-                float[][] pt = new float[4][3];
-                double[] ang = {a0, a0, a1, a1};
-                int[] rr = {ring, ring + 1, ring + 1, ring};
-                for (int k = 0; k < 4; k++) {
-                    pt[k][0] = (float) Math.cos(ang[k]) * rx[rr[k]];
-                    pt[k][1] = (float) Math.sin(ang[k]) * ry[rr[k]]
-                            - dist[rr[k]] * 0.028f;
-                    pt[k][2] = -dist[rr[k]];
-                }
-                for (int k = 0; k < 4; k++)
-                    b.vert(pt[k][0], pt[k][1], pt[k][2], 0, 0, -1,
-                            c[0], c[1], c[2], al[rr[k]], 0, 18f);
-                b.tri(0, 1, 2); b.tri(0, 2, 3);
-                b.base += 4;
-            }
-        }
-        return b.build();
-    }
-
     /** Elliptical road illumination pool, alpha to zero at edge. */
-    private MeshData beamPool() {
+    private MeshData beamPool(int colourHex, float rx, float rz) {
         Builder b = new Builder();
-        float[] c = col(0xFFFFEFC4);
+        float[] c = col(colourHex);
         int seg = 24;
         float[] radii = {0f, 0.45f, 0.75f, 1f};
         float[] alphas = {0.85f, 0.55f, 0.26f, 0f};
@@ -3540,9 +3531,9 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
                 double[] ang = {a0, a0, a1, a1};
                 int[] rr = {ring, ring + 1, ring + 1, ring};
                 for (int k = 0; k < 4; k++)
-                    b.vert((float) Math.cos(ang[k]) * radii[rr[k]] * 4.6f,
+                    b.vert((float) Math.cos(ang[k]) * radii[rr[k]] * rx,
                             0f,
-                            (float) Math.sin(ang[k]) * radii[rr[k]] * 10.5f,
+                            (float) Math.sin(ang[k]) * radii[rr[k]] * rz,
                             0, 1, 0, c[0], c[1], c[2], alphas[rr[k]],
                             radii[rr[k]], 18f);
                 b.tri(0, 2, 1); b.tri(0, 3, 2);
