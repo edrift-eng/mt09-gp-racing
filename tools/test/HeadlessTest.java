@@ -8,6 +8,7 @@ import com.edrift.mt09gp.game.RenderFxModel;
 import com.edrift.mt09gp.game.Sponsors;
 import com.edrift.mt09gp.audio.EngineAudioModel;
 import com.edrift.mt09gp.audio.FxAudioModel;
+import com.edrift.mt09gp.audio.AudioMixModel;
 import com.edrift.mt09gp.game.RacingLineOverlay;
 import com.edrift.mt09gp.audio.MusicModel;
 import com.edrift.mt09gp.game.BikeDynamics;
@@ -3682,6 +3683,31 @@ public class HeadlessTest {
                         "v1.9.31 intro video packaged + skip + toggle");
             } catch (Exception e) {
                 check(false, "v1.9.31 wiring readable: " + e);
+            }
+        }
+
+        // v1.9.32 engine louder, wind/road quieter.
+        {
+            check(AudioMixModel.ENGINE_LOOP_GAIN == 1.65f
+                    && AudioMixModel.WIND_GAIN == 0.30f
+                    && AudioMixModel.windGain(240f) == 0.30f
+                    && AudioMixModel.windGain(0f) == 0f
+                    && FxAudioModel.tyreGain(0, 0, 130f) < 0.10f
+                    && FxAudioModel.tyreGain(2, 2, 130f) < 0.24f
+                    && FxAudioModel.tyreGain(2, 2, 130f)
+                            > FxAudioModel.tyreGain(0, 0, 130f),
+                    "v1.9.32 mix engine up wind/tyre down");
+            try {
+                String ae = new String(java.nio.file.Files.readAllBytes(
+                        java.nio.file.Paths.get("app/src/main/java/com/"
+                                + "edrift/mt09gp/audio/AudioEngine.java")),
+                        "UTF-8");
+                check(ae.contains("AudioMixModel.ENGINE_LOOP_GAIN")
+                        && ae.contains("AudioMixModel.windGain")
+                        && ae.contains("AudioMixModel.SYNTH_ENGINE_MUL"),
+                        "v1.9.32 mix wiring in AudioEngine");
+            } catch (Exception e) {
+                check(false, "v1.9.32 wiring readable: " + e);
             }
         }
         System.out.println(failures == 0 ? "ALL PASS" : failures + " FAILURES");

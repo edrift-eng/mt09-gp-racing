@@ -1504,3 +1504,22 @@ displays"
   persisted).
 
 Headless tests: 2,611 PASS.
+
+## v1.9.32 (versionCode 51) — engine louder, wind/road quieter
+
+Justin: "Make the engine/exhaust sound louder as the road or wind
+noise seems to be drowning it out"
+
+- Packaged engine/exhaust loops 1.20 -> 1.65 (+2.8 dB); synth
+  fallback engine x1.35 (+2.6 dB); exhaust preview +2.2 dB.
+- Wind 0.50 -> 0.30 (-4.4 dB); tyre rolling bases cut
+  ~4.4-5.0 dB (asphalt 0.16->0.09, grass 0.30->0.18,
+  gravel 0.38->0.23); rain hiss -3.5 dB; kerb rumble -3.6 dB.
+- Net engine-over-wind/road swing about 7 dB. Constants in pure
+  `AudioMixModel`, headless-tested. Pops/blips, music ducking and
+  E VOL unchanged; soft clipper still bounds the sum.
+- Before/after preview:
+  your_files/MT09-Mix-before-after-v1.9.32.mp3 (old mix, gap,
+  new mix; same Akra loop + tyre + wind).
+
+Headless tests: 2,613 PASS.

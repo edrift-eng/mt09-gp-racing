@@ -119,8 +119,10 @@ public final class FxAudioModel {
                                  float speedKmh) {
         if (loopSurface != surface) return 0f;
         float s = clamp01(speedKmh / 130f);
-        float base = surface == SURFACE_ASPHALT ? 0.16f
-                : surface == SURFACE_GRASS ? 0.30f : 0.38f;
+        // v1.9.32: road/tyre noise cut ~4.4-5.0 dB so it no
+        // longer drowns the engine (was 0.16 / 0.30 / 0.38).
+        float base = surface == SURFACE_ASPHALT ? 0.09f
+                : surface == SURFACE_GRASS ? 0.18f : 0.23f;
         return base * s * (0.4f + 0.6f * s);
     }
 

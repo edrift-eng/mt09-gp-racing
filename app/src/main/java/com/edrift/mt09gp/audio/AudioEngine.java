@@ -899,25 +899,26 @@ public final class AudioEngine {
 
         float rpmFactor = clamp((effRpm - IDLE_RPM) / 9000f, 0f, 1f);
         float levelTarget = (0.34f + 0.42f * throttleS + 0.18f * rpmFactor)
-                * (1f - 0.35f * overrunS) * genLevelMul * exhLevelMul;
+                * (1f - 0.35f * overrunS) * genLevelMul * exhLevelMul
+                * AudioMixModel.SYNTH_ENGINE_MUL;
         float engineLevelEnd = engineLevelS
                 + (levelTarget - engineLevelS) * blockAlpha(dt, 0.060f);
 
         float windTarget = 0f;
         if (eng) {
-            float s = clamp(speedS / 240f, 0f, 1f);
-            windTarget = 0.50f * s * (0.35f + 0.65f * s) * engineVolume;
+            windTarget = AudioMixModel.windGain(speedS) * engineVolume;
         }
         float windGainEnd = windGain
                 + (windTarget - windGain) * blockAlpha(dt, 0.250f);
 
         float rainTarget = (paramRaining && (eng || mus))
-                ? 0.15f * engineVolume : 0f;
+                ? AudioMixModel.RAIN_GAIN * engineVolume : 0f;
         float rainGainEnd = rainGain
                 + (rainTarget - rainGain) * blockAlpha(dt, 0.800f);
 
         float kerbTarget = (kerbOn && eng)
-                ? (0.10f + 0.16f * clamp(speedS / 120f, 0f, 1f))
+                ? (AudioMixModel.KERB_BASE + AudioMixModel.KERB_SPEED
+                        * clamp(speedS / 120f, 0f, 1f))
                         * engineVolume : 0f;
         float kerbGainEnd = kerbGain
                 + (kerbTarget - kerbGain) * blockAlpha(dt, 0.040f);
@@ -1022,7 +1023,7 @@ public final class AudioEngine {
                 ? EngineAudioModel.packagedWeightsInto(effRpm, throttleS,
                         packagedWBuf)
                 : packagedWBuf;
-        float loopGain = 1.20f * genLevelMul * (1f - 0.35f * overrunS);
+        float loopGain = AudioMixModel.ENGINE_LOOP_GAIN * genLevelMul * (1f - 0.35f * overrunS);
 
         // --- Per-sample mix ---
         for (int i = 0; i < chunkFrames; i++) {
@@ -1172,7 +1173,7 @@ public final class AudioEngine {
                 renderLoopSample(pw, pRpm, false, limiterPeriod);
                 float env = Math.min(1f, f * 14f)
                         * Math.min(1f, (1f - f) * 5f);
-                float g = env * 1.05f * genLevelMul;
+                float g = env * AudioMixModel.PREVIEW_GAIN * genLevelMul;
                 left += loopOutL * g;
                 right += loopOutR * g;
             } else if (previewRemaining > 0) {

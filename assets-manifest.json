@@ -1,6 +1,6 @@
 {
- "version": "1.9.31",
- "source_commit": "fb8e494",
+ "version": "1.9.32",
+ "source_commit": "abdf4c7",
  "files": [
   {
    "path": "app/src/main/assets/engine/akra_blip.ogg",
