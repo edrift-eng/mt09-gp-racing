@@ -1,0 +1,70 @@
+{
+ "crash_light": {
+  "seconds": 1.7,
+  "bytes": 17366,
+  "peak": 0.8,
+  "rms": 0.12,
+  "wrap": 0.0
+ },
+ "crash_medium": {
+  "seconds": 2.3,
+  "bytes": 23926,
+  "peak": 0.86,
+  "rms": 0.097,
+  "wrap": 0.0
+ },
+ "crash_heavy": {
+  "seconds": 3.0,
+  "bytes": 36631,
+  "peak": 0.89,
+  "rms": 0.104,
+  "wrap": 0.0
+ },
+ "brake_squeal": {
+  "seconds": 2.0,
+  "bytes": 23652,
+  "peak": 0.6,
+  "rms": 0.181,
+  "wrap": 0.07200697744122611
+ },
+ "slide_squeal": {
+  "seconds": 2.0,
+  "bytes": 22576,
+  "peak": 0.653,
+  "rms": 0.197,
+  "wrap": 0.00921289720677125
+ },
+ "wheelspin": {
+  "seconds": 2.0,
+  "bytes": 22086,
+  "peak": 0.66,
+  "rms": 0.144,
+  "wrap": 0.09734363053992617
+ },
+ "tyre_asphalt": {
+  "seconds": 2.0,
+  "bytes": 21730,
+  "peak": 0.62,
+  "rms": 0.135,
+  "wrap": 0.07123140379238707
+ },
+ "tyre_grass": {
+  "seconds": 2.0,
+  "bytes": 20194,
+  "peak": 0.506,
+  "rms": 0.092,
+  "wrap": 0.018708847132832294
+ },
+ "tyre_gravel": {
+  "seconds": 2.0,
+  "bytes": 26540,
+  "peak": 0.654,
+  "rms": 0.091,
+  "wrap": 0.01281727820125979
+ },
+ "preview": {
+  "path": "/home/hatch/workspace/your_files/MT09-FX-crash-brake-tyre-montage-v1.9.18.mp3",
+  "bytes": 532894,
+  "seconds": 22.15
+ }
+}

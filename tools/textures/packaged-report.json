@@ -1,0 +1,48 @@
+{
+ "assets": {
+  "world_albedo.webp": {
+   "size": 717924,
+   "w": 2048,
+   "h": 2048
+  },
+  "world_pbr.webp": {
+   "size": 501802,
+   "w": 1024,
+   "h": 1024
+  },
+  "sky_atlas.webp": {
+   "size": 23332,
+   "w": 1024,
+   "h": 1024
+  },
+  "signage_atlas.webp": {
+   "size": 353280,
+   "w": 2048,
+   "h": 2048
+  },
+  "rider_atlas.webp": {
+   "size": 92118,
+   "w": 1024,
+   "h": 1024
+  }
+ },
+ "signage_regions": 89,
+ "world_tiles": [
+  "grass_phillip_island",
+  "grass_mugello",
+  "grass_silverstone",
+  "grass_laguna",
+  "asphalt",
+  "kerb",
+  "gravel",
+  "concrete",
+  "armco",
+  "tyre",
+  "line_rubber",
+  "foliage",
+  "crowd",
+  "facade",
+  "roof",
+  "concrete2"
+ ]
+}

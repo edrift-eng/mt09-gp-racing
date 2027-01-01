@@ -1,0 +1,457 @@
+{
+ "bikes": [
+  {
+   "cc": 847,
+   "cg_height_m": 0.55,
+   "front_load_frac": 0.47,
+   "gen": 1,
+   "power_curve_ps": [
+    [
+     2000,
+     15
+    ],
+    [
+     3000,
+     28
+    ],
+    [
+     4000,
+     43
+    ],
+    [
+     5000,
+     58
+    ],
+    [
+     6000,
+     73
+    ],
+    [
+     7000,
+     86
+    ],
+    [
+     8500,
+     104
+    ],
+    [
+     10000,
+     115
+    ],
+    [
+     11200,
+     110
+    ]
+   ],
+   "torque_curve_nm": [
+    [
+     2000,
+     52
+    ],
+    [
+     3000,
+     66
+    ],
+    [
+     4000,
+     76
+    ],
+    [
+     5000,
+     82
+    ],
+    [
+     6000,
+     85
+    ],
+    [
+     7000,
+     86.5
+    ],
+    [
+     8500,
+     87.5
+    ],
+    [
+     10000,
+     80
+    ],
+    [
+     11200,
+     70
+    ]
+   ],
+   "wet_weight_kg": 188,
+   "wheelbase_m": 1.44,
+   "years": "2014-2016",
+   "model": "MT09_Gen1_2014",
+   "bore_stroke_mm": "78x59.1",
+   "headlight": "single, separate less-compact face, non-LED",
+   "dash": "offset LCD (charts/factory; brief analog-and-LCD conflict flagged)",
+   "electronics": "three throttle maps, no TFT, no slipper clutch, simple controls",
+   "frame": "original twin-spar, older subframe, long tail",
+   "variants": [
+    "Standard"
+   ],
+   "accel_calibration": 0.815,
+   "brake_decel_ms2": 11.8,
+   "roll_stiffness": 13.0,
+   "roll_damping": 5.0,
+   "lean_rate_cap": 2.3,
+   "steer_response": 13,
+   "max_steer_angle_rad": 0.42,
+   "steer_rate_rad_s": 1.6,
+   "grip_factor": 0.985,
+   "weight_transfer_factor": 1.08,
+   "fork_spring": 82,
+   "fork_damping": 10.0,
+   "fork_travel_max_m": 0.115,
+   "rear_spring": 72,
+   "rear_damping": 9.0,
+   "rear_travel_max_m": 0.1
+  },
+  {
+   "cc": 847,
+   "cg_height_m": 0.55,
+   "front_load_frac": 0.47,
+   "gen": 2,
+   "power_curve_ps": [
+    [
+     2000,
+     15
+    ],
+    [
+     3000,
+     28
+    ],
+    [
+     4000,
+     43
+    ],
+    [
+     5000,
+     58
+    ],
+    [
+     6000,
+     73
+    ],
+    [
+     7000,
+     86
+    ],
+    [
+     8500,
+     104
+    ],
+    [
+     10000,
+     115
+    ],
+    [
+     11200,
+     110
+    ]
+   ],
+   "torque_curve_nm": [
+    [
+     2000,
+     52
+    ],
+    [
+     3000,
+     66
+    ],
+    [
+     4000,
+     76
+    ],
+    [
+     5000,
+     82
+    ],
+    [
+     6000,
+     85
+    ],
+    [
+     7000,
+     86.5
+    ],
+    [
+     8500,
+     87.5
+    ],
+    [
+     10000,
+     80
+    ],
+    [
+     11200,
+     70
+    ]
+   ],
+   "wet_weight_kg": 193,
+   "wheelbase_m": 1.44,
+   "years": "2017-2020",
+   "model": "MT09_Gen2_2017",
+   "bore_stroke_mm": "78x59.1",
+   "headlight": "slanted twin-eye, four LED bulbs, six-bulb LED position lights with winglets, wide face covering fork tubes",
+   "dash": "simple LCD, quickshifter + assist/slipper icons",
+   "electronics": "ABS, TC, slipper clutch, quickshifter",
+   "frame": "Gen1 frame/engine shared (user-approved), subframe trimmed 30mm, shorter tail",
+   "suspension": "inverted 41mm forks, compression adjuster left leg, near-horizontal rear shock",
+   "variants": [
+    "Standard"
+   ],
+   "accel_calibration": 0.835,
+   "brake_decel_ms2": 12.3,
+   "roll_stiffness": 14.5,
+   "roll_damping": 5.3,
+   "lean_rate_cap": 2.45,
+   "steer_response": 14.5,
+   "max_steer_angle_rad": 0.44,
+   "steer_rate_rad_s": 1.8,
+   "grip_factor": 1.0,
+   "weight_transfer_factor": 1.04,
+   "fork_spring": 86,
+   "fork_damping": 10.5,
+   "fork_travel_max_m": 0.12,
+   "rear_spring": 76,
+   "rear_damping": 9.5,
+   "rear_travel_max_m": 0.105
+  },
+  {
+   "cc": 889,
+   "cg_height_m": 0.54,
+   "front_load_frac": 0.475,
+   "gen": 3,
+   "power_curve_ps": [
+    [
+     2000,
+     17
+    ],
+    [
+     3000,
+     32
+    ],
+    [
+     4000,
+     48
+    ],
+    [
+     5000,
+     64
+    ],
+    [
+     6000,
+     79
+    ],
+    [
+     7000,
+     93
+    ],
+    [
+     8500,
+     109
+    ],
+    [
+     10000,
+     119
+    ],
+    [
+     11200,
+     113
+    ]
+   ],
+   "torque_curve_nm": [
+    [
+     2000,
+     58
+    ],
+    [
+     3000,
+     74
+    ],
+    [
+     4000,
+     84
+    ],
+    [
+     5000,
+     89
+    ],
+    [
+     6000,
+     92
+    ],
+    [
+     7000,
+     93
+    ],
+    [
+     8500,
+     90
+    ],
+    [
+     10000,
+     83
+    ],
+    [
+     11200,
+     72
+    ]
+   ],
+   "wet_weight_kg": 189,
+   "wheelbase_m": 1.43,
+   "years": "2021-2023",
+   "model": "MT09_Gen3_2021",
+   "bore_stroke_mm": "78x62.1",
+   "headlight": "single round projector, stacked, sharp design (cowl detail chart-limited)",
+   "dash": "3.5in TFT, six-axis IMU icons",
+   "electronics": "six-axis IMU, ride modes, TC, slide/lift control",
+   "frame": "new rigid frame, swingarm inside frame",
+   "suspension": "Kayaba",
+   "wheels": "forged aluminium",
+   "variants": [
+    "Standard",
+    "SP (Ohlins shock, gold KYB forks, Icon Performance livery)"
+   ],
+   "accel_calibration": 0.77,
+   "brake_decel_ms2": 12.9,
+   "roll_stiffness": 16.0,
+   "roll_damping": 5.6,
+   "lean_rate_cap": 2.6,
+   "steer_response": 16,
+   "max_steer_angle_rad": 0.46,
+   "steer_rate_rad_s": 2.0,
+   "grip_factor": 1.015,
+   "weight_transfer_factor": 0.98,
+   "fork_spring": 92,
+   "fork_damping": 11.5,
+   "fork_travel_max_m": 0.125,
+   "rear_spring": 82,
+   "rear_damping": 10.5,
+   "rear_travel_max_m": 0.11
+  },
+  {
+   "cc": 889,
+   "cg_height_m": 0.54,
+   "front_load_frac": 0.475,
+   "gen": 4,
+   "power_curve_ps": [
+    [
+     2000,
+     17
+    ],
+    [
+     3000,
+     32
+    ],
+    [
+     4000,
+     48
+    ],
+    [
+     5000,
+     64
+    ],
+    [
+     6000,
+     79
+    ],
+    [
+     7000,
+     93
+    ],
+    [
+     8500,
+     109
+    ],
+    [
+     10000,
+     119
+    ],
+    [
+     11200,
+     113
+    ]
+   ],
+   "torque_curve_nm": [
+    [
+     2000,
+     58
+    ],
+    [
+     3000,
+     74
+    ],
+    [
+     4000,
+     84
+    ],
+    [
+     5000,
+     89
+    ],
+    [
+     6000,
+     92
+    ],
+    [
+     7000,
+     93
+    ],
+    [
+     8500,
+     90
+    ],
+    [
+     10000,
+     83
+    ],
+    [
+     11200,
+     72
+    ]
+   ],
+   "wet_weight_kg": 193,
+   "wheelbase_m": 1.43,
+   "years": "2024-2026",
+   "model": "MT09_Gen4_2024",
+   "bore_stroke_mm": "78x62.1",
+   "headlight": "compact bi-functional LED, transparent twin LED position lights, symmetrical face",
+   "dash": "5in TFT, ride modes",
+   "electronics": "IMU suite, cruise control",
+   "frame": "CF aluminium die-cast",
+   "tank": "new formed tank, acoustic amplifier grille",
+   "seat": "split/separate seat unit",
+   "wheels": "SpinForged",
+   "tyres": "Bridgestone S23 M",
+   "brakes": "Brembo radial master cylinder",
+   "ergonomics": "bars/pegs two position settings",
+   "variants": [
+    "Standard",
+    "SP",
+    "Y-AMT (no clutch lever)"
+   ],
+   "accel_calibration": 0.78,
+   "brake_decel_ms2": 13.6,
+   "roll_stiffness": 18.0,
+   "roll_damping": 6.0,
+   "lean_rate_cap": 2.8,
+   "steer_response": 18,
+   "max_steer_angle_rad": 0.48,
+   "steer_rate_rad_s": 2.2,
+   "grip_factor": 1.03,
+   "weight_transfer_factor": 0.94,
+   "fork_spring": 98,
+   "fork_damping": 12.5,
+   "fork_travel_max_m": 0.13,
+   "rear_spring": 88,
+   "rear_damping": 11.5,
+   "rear_travel_max_m": 0.115
+  }
+ ],
+ "comment": "Yamaha MT-09 factory figures, rounded. Gen1/2: 847cc CP3, 115PS (84.6kW) @10000rpm, 87.5Nm @8500rpm. Gen3/4: 889cc CP3, 119PS (87.5kW) @10000rpm, 93Nm @7000rpm. Wet weights and wheelbases per Yamaha spec sheets (Gen1 188kg/1440mm, Gen2 193kg/1440mm, Gen3 189kg/1430mm, Gen4 193kg/1430mm). Torque/power curves are modelled shapes anchored to those peaks, punchy low/mid as the CP3 is known for. Per-generation briefs supplied by Justin; charts authoritative for modelling, conflicts flagged in docs/AUDIT.md. v1.9.4: drive force = dyno torque x overall gear ratio x 0.88 efficiency / wheel radius / (wet weight + 75kg rider); accel_calibration is a launch/low-gear traction calibration fading by 4th gear so stock 0-100km/h = 3.0s every gen (sim-verified), higher-speed acceleration follows the torque curve/gearing/mass/drag. Handling fields: Gen4 best (Brembo radial master cylinder, stiffest frame/IMU) tapering Gen3>Gen2>Gen1 average. Sources: Yamaha published peak power/torque, wet weights and wheelbases per generation spec sheets; curve shapes modelled anchored to those peaks (public dyno charts for 847/889 CP3 show the same punchy low/mid plateau and ~10000rpm power peak); gear top speeds from published gearing/redline; handling numbers are game tuning ordered by generation hardware, not factory measurements."
+}
