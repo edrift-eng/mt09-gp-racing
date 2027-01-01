@@ -558,64 +558,72 @@
   },
   {
    "path": "app/src/main/assets/music/track0.ogg",
-   "size": 1450794,
-   "sha256": "9239ee11818ec536254d629175435fb2b6e280de23094739a4e2eee6a18f50e7",
+   "size": 2592352,
+   "sha256": "db808bc7aefcb8cd2526e349d290b2623018b2eb66c87c8a816ef56fefaf029b",
    "parts": [
-    "app/src/main/assets/music/track0.ogg.b64"
+    "app/src/main/assets/music/track0.ogg.b64.part001",
+    "app/src/main/assets/music/track0.ogg.b64.part002",
+    "app/src/main/assets/music/track0.ogg.b64.part003"
    ]
   },
   {
    "path": "app/src/main/assets/music/track0_inst.ogg",
-   "size": 1455123,
-   "sha256": "34f3ebc6d32b8e691524673b66cafccda37a6b9620de5a465a15f62a4f613c53",
+   "size": 2592352,
+   "sha256": "b8f53a047024df34f679deb9540049fc785237ec75483d71e604ad79d7bfd3ef",
    "parts": [
-    "app/src/main/assets/music/track0_inst.ogg.b64"
+    "app/src/main/assets/music/track0_inst.ogg.b64.part001",
+    "app/src/main/assets/music/track0_inst.ogg.b64.part002",
+    "app/src/main/assets/music/track0_inst.ogg.b64.part003"
    ]
   },
   {
    "path": "app/src/main/assets/music/track1.ogg",
-   "size": 1546113,
-   "sha256": "f3b61cbe84210d7b972a204bc1a5c8ebc966519e8694e2225561d453185624b0",
+   "size": 585277,
+   "sha256": "7fd85b2d45989ff81077a2a60f55979d6bf9a98d96c23bb243e4983476e8c0e3",
    "parts": [
     "app/src/main/assets/music/track1.ogg.b64"
    ]
   },
   {
    "path": "app/src/main/assets/music/track1_inst.ogg",
-   "size": 1560100,
-   "sha256": "0cab6281a257b563d6b1670020951dd08ba11257452df21fafe31062a1a107ae",
+   "size": 585277,
+   "sha256": "4e48c4bce01aac5548b00e27e23429eb228ef34225fbdf0e8854e7a38c032e8b",
    "parts": [
     "app/src/main/assets/music/track1_inst.ogg.b64"
    ]
   },
   {
    "path": "app/src/main/assets/music/track2.ogg",
-   "size": 1351203,
-   "sha256": "4fac69103d88207ec5c53346058d2493ec0b4e5b87b881500a20be918e410606",
+   "size": 3058334,
+   "sha256": "f50e611721658f663a09fa85780245ee9e8dcb2991d5490cd9eccb1e5ad9a74f",
    "parts": [
-    "app/src/main/assets/music/track2.ogg.b64"
+    "app/src/main/assets/music/track2.ogg.b64.part001",
+    "app/src/main/assets/music/track2.ogg.b64.part002",
+    "app/src/main/assets/music/track2.ogg.b64.part003"
    ]
   },
   {
    "path": "app/src/main/assets/music/track2_inst.ogg",
-   "size": 1354048,
-   "sha256": "1325be2bab71e17078981b9ebbba3832ed8f49fb27035b06529e15c8ed775328",
+   "size": 3058334,
+   "sha256": "7cc2e46955c808b196ecc701389c3953824645ff836e1ef1584a20590f904e87",
    "parts": [
-    "app/src/main/assets/music/track2_inst.ogg.b64"
+    "app/src/main/assets/music/track2_inst.ogg.b64.part001",
+    "app/src/main/assets/music/track2_inst.ogg.b64.part002",
+    "app/src/main/assets/music/track2_inst.ogg.b64.part003"
    ]
   },
   {
    "path": "app/src/main/assets/music/track3.ogg",
-   "size": 1616579,
-   "sha256": "73b2b56bed154197fc8079e18ce2624c6e7cabc31aebd139c8751d9626b60383",
+   "size": 2174905,
+   "sha256": "cd3f6eb7bacbb5aa380e94c8b1c206db92eacc4407b5c8d8297bdb0898863467",
    "parts": [
     "app/src/main/assets/music/track3.ogg.b64"
    ]
   },
   {
    "path": "app/src/main/assets/music/track3_inst.ogg",
-   "size": 1622123,
-   "sha256": "a43fb86ed911d890200121249a9024c7d0aa9311a576e39f58bc28129590e356",
+   "size": 2174905,
+   "sha256": "12aba03e7c8c7697dd89fd06c986620fd9ea4c36fc886fc3f41687c0534ae94a",
    "parts": [
     "app/src/main/assets/music/track3_inst.ogg.b64"
    ]
