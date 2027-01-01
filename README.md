@@ -1617,3 +1617,20 @@ For the gen 2 headlight make it 2/3 the height"
   your_files/MT09-v1.9.36-gen2-headlight-old-vs-new-offline.png
 
 Headless tests: 2,627 PASS.
+
+## v1.9.37 (versionCode 56) — Gen2 headlight stronger V, eyes closer
+
+Justin: "Gen 2 headlight looking better but it lost some of
+the v angle. Make it slightly more v shaped and also move
+both sides slightly more together"
+
+- Gen2 eye inner-end drop increased 19mm -> 30mm pre-scale
+  (restores/strengthens the V after the v1.9.36 height
+  squash), each eye moved 12mm pre-scale closer to the
+  centreline; projectors, outer LEDs, slats, brow ridges
+  and DRL strips follow. 107mm headlight height and
+  uniform eye height kept. Other generations untouched.
+- Proof render (offline, flat-lit):
+  your_files/MT09-v1.9.37-gen2-headlight-old-vs-new-offline.png
+
+Headless tests: 2,628 PASS.

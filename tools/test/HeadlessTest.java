@@ -870,9 +870,9 @@ public class HeadlessTest {
             // Gen4 superseded by v1.8.8 rebuild: twin projectors
             // high + low DRL slashes (asserted below).
             check(gen == 2
-                            ? Math.abs((eMaxX - eMinX) - 0.250667f) < 0.001f
+                            ? Math.abs((eMaxX - eMinX) - 0.234667f) < 0.001f
                                     && Math.abs((eMaxY - eMinY)
-                                            - 0.047989f) < 0.001f
+                                            - 0.049771f) < 0.001f
                                     && bike.triangleCount()
                                             == 64776 + 116 + 1486 - 48
                             : gen == 3
@@ -961,6 +961,9 @@ public class HeadlessTest {
                         // v1.9.36 Gen2 headlight 2/3 height:
                         // lod2 decimation merges 12 squashed tris.
                         - (gen == 2 && lod == 2 ? 12 : 0)
+                        // v1.9.37 stronger V/closer eyes:
+                        // lod2 decimation merges 2 more tris.
+                        - (gen == 2 && lod == 2 ? 2 : 0)
                         - (gen == 3 && lod == 2 ? 8 : 0)
                         + (lod == 0 ? new int[]{3656, 116, 2256, 0}[gen - 1] : 0);
                 check(tris == expected,
@@ -1002,8 +1005,8 @@ public class HeadlessTest {
                 }
             }
             check(emissVerts == 892
-                            && Math.abs((eMaxX - eMinX) - 0.250667f) < 0.001f
-                            && Math.abs((eMaxY - eMinY) - 0.047989f) < 0.001f
+                            && Math.abs((eMaxX - eMinX) - 0.234667f) < 0.001f
+                            && Math.abs((eMaxY - eMinY) - 0.049771f) < 0.001f
                             && GenerationRegistry.entry(2).positionLights
                                     .contains("removed at user direction"),
                     "v1.8.7 gen2 arches/circles absent emissVerts="
@@ -3884,6 +3887,21 @@ public class HeadlessTest {
                                     .contains("287x107mm"),
                     "v1.9.36 gen2 headlight 2/3 height h="
                             + BikeFactory.headlightHeight(2));
+            // v1.9.37: Gen2 V slightly stronger than v1.9.35
+            // (30mm pre-scale inner drop, was 19mm) and both
+            // eyes 12mm closer to centre; 107mm height and
+            // uniform eye height kept.
+            check(Math.abs((outerMidY - innerMidY) - 0.030f) < 0.0001f
+                            && Math.abs(eyeR[0][0] - 0.026f) < 0.0001f
+                            && Math.abs(eyeR[1][0] - 0.183f) < 0.0001f
+                            && Math.abs(innerH - outerH) < 0.0001f
+                            && Math.abs(BikeFactory.headlightHeight(2)
+                                    - 0.240f * 4f / 9f) < 0.0001f
+                            && GenerationRegistry.entry(2).headlight
+                                    .contains("eyes moved closer"),
+                    "v1.9.37 gen2 stronger V closer eyes drop="
+                            + (outerMidY - innerMidY)
+                            + " innerX=" + eyeR[0][0]);
             try {
                 String hud = new String(java.nio.file.Files.readAllBytes(
                         java.nio.file.Paths.get("app/src/main/java/com/"
