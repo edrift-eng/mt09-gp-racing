@@ -1600,3 +1600,20 @@ headlight so the side drl tilt in like a v shape"
   and MT09-v1.9.35-gen3-headlight-old-vs-new-offline.png
 
 Headless tests: 2,626 PASS.
+
+## v1.9.36 (versionCode 55) — Gen2 headlight 2/3 height
+
+Justin: "Wow this is really good progress. One final tweak.
+For the gen 2 headlight make it 2/3 the height"
+
+- Whole Gen2 headlight assembly (mask, uniform-height
+  V-tilted eyes, projectors, DRL strips, nose panel,
+  winglets) scaled to 2/3 its v1.9.35 height about the
+  lamp centre anchor: 287x160mm -> 287x107mm. Width, depth,
+  centre height, gentle V tilt and uniform eye height
+  kept; normals inverse-scaled for correct lighting.
+  Other generations untouched.
+- Proof render (offline, flat-lit):
+  your_files/MT09-v1.9.36-gen2-headlight-old-vs-new-offline.png
+
+Headless tests: 2,627 PASS.

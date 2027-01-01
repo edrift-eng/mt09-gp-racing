@@ -835,7 +835,7 @@ public class HeadlessTest {
             check(Math.abs((maxX - minX) / v185HeadW[gen - 1]
                             - 2f / 3f) < 0.001f
                             && Math.abs((maxY - minY) / v185HeadH[gen - 1]
-                                    - 2f / 3f) < 0.001f
+                                    - (gen == 2 ? 4f / 9f : 2f / 3f)) < 0.001f
                             && Math.abs((maxX + minX) / 2f) < 0.0001f
                             && Math.abs((maxY + minY) / 2f
                                     - headCentreY[gen - 1]) < 0.0001f
@@ -844,7 +844,7 @@ public class HeadlessTest {
                                     - 2f / 3f) < 0.001f
                             && Math.abs(BikeFactory.headlightHeight(gen)
                                     / BikeFactory.previousHeadlightHeight(gen)
-                                    - 2f / 3f) < 0.001f
+                                    - (gen == 2 ? 4f / 9f : 2f / 3f)) < 0.001f
                             && Math.abs(BikeFactory.previousHeadlightWidth(gen)
                                     - v185HeadW[gen - 1]) < 0.0001f
                             && Math.abs(BikeFactory.previousHeadlightHeight(gen)
@@ -872,7 +872,7 @@ public class HeadlessTest {
             check(gen == 2
                             ? Math.abs((eMaxX - eMinX) - 0.250667f) < 0.001f
                                     && Math.abs((eMaxY - eMinY)
-                                            - 0.071983f) < 0.001f
+                                            - 0.047989f) < 0.001f
                                     && bike.triangleCount()
                                             == 64776 + 116 + 1486 - 48
                             : gen == 3
@@ -958,6 +958,9 @@ public class HeadlessTest {
                         - (gen == 3 ? new int[]{156, 120, 20}[lod] : 0)
                         // v1.9.35 V-tilt tube tessellation (lod2).
                         + (gen == 2 && lod == 2 ? 10 : 0)
+                        // v1.9.36 Gen2 headlight 2/3 height:
+                        // lod2 decimation merges 12 squashed tris.
+                        - (gen == 2 && lod == 2 ? 12 : 0)
                         - (gen == 3 && lod == 2 ? 8 : 0)
                         + (lod == 0 ? new int[]{3656, 116, 2256, 0}[gen - 1] : 0);
                 check(tris == expected,
@@ -1000,7 +1003,7 @@ public class HeadlessTest {
             }
             check(emissVerts == 892
                             && Math.abs((eMaxX - eMinX) - 0.250667f) < 0.001f
-                            && Math.abs((eMaxY - eMinY) - 0.071983f) < 0.001f
+                            && Math.abs((eMaxY - eMinY) - 0.047989f) < 0.001f
                             && GenerationRegistry.entry(2).positionLights
                                     .contains("removed at user direction"),
                     "v1.8.7 gen2 arches/circles absent emissVerts="
@@ -3862,6 +3865,25 @@ public class HeadlessTest {
                                     .contains("gentle V"),
                     "v1.9.35 gen3 side DRL gentle V bottomX="
                             + drlR[0][0] + " topX=" + drlR[2][0]);
+            // v1.9.36: Gen2 headlight 2/3 the height (160 ->
+            // 107mm), width/centre/V-tilt/uniform eye height
+            // kept; other generations' heights unchanged.
+            check(Math.abs(BikeFactory.headlightHeight(2)
+                                    - 0.240f * 4f / 9f) < 0.0001f
+                            && Math.abs(BikeFactory.headlightWidth(2)
+                                    - 0.430f * 2f / 3f) < 0.0001f
+                            && Math.abs(BikeFactory.headlightHeightScale(2)
+                                    - 4f / 9f) < 0.0001f
+                            && Math.abs(BikeFactory.headlightHeightScale(1)
+                                    - 2f / 3f) < 0.0001f
+                            && Math.abs(BikeFactory.headlightHeightScale(3)
+                                    - 2f / 3f) < 0.0001f
+                            && outerMidY - innerMidY > 0.015f
+                            && Math.abs(innerH - outerH) < 0.0001f
+                            && GenerationRegistry.entry(2).headlight
+                                    .contains("287x107mm"),
+                    "v1.9.36 gen2 headlight 2/3 height h="
+                            + BikeFactory.headlightHeight(2));
             try {
                 String hud = new String(java.nio.file.Files.readAllBytes(
                         java.nio.file.Paths.get("app/src/main/java/com/"

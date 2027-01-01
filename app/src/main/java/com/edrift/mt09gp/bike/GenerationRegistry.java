@@ -93,7 +93,7 @@ public final class GenerationRegistry {
             new String[]{"Standard"},
             new String[]{MIRRORS, ENGINE847, FRAME1, CLUSTER12}),
         new Entry(2, "MT09_Gen2_2017", "2017-2020",
-            "wide angular black mask covering fork tubes, slanted uniform-height twin eyes tilted in like a gentle V, inner ends lower (same height inner-to-outer, no taper, v1.9.34/v1.9.35) with recessed projectors, bolted central nose panel, side winglet fins (v1.9.33 reference photos), no flat front lens piece, no black front ring, headlight 287x160mm (2/3 of 430x240mm)",
+            "wide angular black mask covering fork tubes, slanted uniform-height twin eyes tilted in like a gentle V, inner ends lower (same height inner-to-outer, no taper, v1.9.34/v1.9.35) with recessed projectors, bolted central nose panel, side winglet fins (v1.9.33 reference photos), no flat front lens piece, no black front ring, headlight 287x107mm (2/3 of 430x240mm, height a further 2/3 v1.9.36)",
             "ribbed DRL strip under each eye (v1.9.33 refs); grey position-light arches/circles removed at user direction (v1.8.7) stay removed",
             "sharper knee scallops",
             "shorter tail, M-shaped LED light pipe, taillight 51mm tall (4/9 of 116mm), 165mm wide (2/3 of 248mm)",

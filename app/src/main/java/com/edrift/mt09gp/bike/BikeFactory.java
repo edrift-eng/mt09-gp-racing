@@ -99,6 +99,23 @@ public final class BikeFactory {
      * Gen1 shield, Gen2 twin-eye, Gen3 cyclops, Gen4 bi-functional.
      */
     public static final float HEADLIGHT_SCALE = 2f / 3f;
+    /**
+     * Extra Gen2-only headlight height scale (v1.9.36, Justin:
+     * "For the gen 2 headlight make it 2/3 the height"). Applied
+     * on top of HEADLIGHT_SCALE in Y only, about the lamp centre
+     * anchor, so the whole Gen2 assembly — mask, uniform-height
+     * V-tilted eyes, projectors, DRL strips, nose panel,
+     * winglets — is 2/3 its v1.9.35 height (160 -> 107 mm)
+     * with width, depth, centre height and the gentle V kept.
+     * Other generations are unchanged.
+     */
+    public static final float GEN2_HEADLIGHT_HEIGHT_SCALE = 2f / 3f;
+
+    /** Y scale for a generation's lamp assembly. */
+    public static float headlightHeightScale(int gen) {
+        return HEADLIGHT_SCALE * (clampGen(gen) == GEN2
+                ? GEN2_HEADLIGHT_HEIGHT_SCALE : 1f);
+    }
     /** Lens-plane z the headlight depth scales about. */
     public static final float HEADLIGHT_ANCHOR_Z = -0.638f;
     /** v1.8.5 headlight outline widths per generation, metres. */
@@ -126,9 +143,12 @@ public final class BikeFactory {
         return PREVIOUS_HEADLIGHT_HEIGHT[clampGen(gen) - 1];
     }
 
-    /** Current headlight outline height: 2/3 of v1.8.5. */
+    /**
+     * Current headlight outline height: 2/3 of v1.8.5, and on
+     * Gen2 a further 2/3 (v1.9.36), i.e. 4/9 of v1.8.5.
+     */
     public static float headlightHeight(int gen) {
-        return previousHeadlightHeight(gen) * HEADLIGHT_SCALE;
+        return previousHeadlightHeight(gen) * headlightHeightScale(gen);
     }
 
     /** Headlight centre anchor height, unchanged by the scaling. */
@@ -624,7 +644,8 @@ public final class BikeFactory {
     /**
      * Headlight housing outline per generation, rows {x, y}:
      * the v1.8.5 outline scaled to 2/3 about the lamp centre
-     * anchor (HEADLIGHT_SCALE), centre height unchanged.
+     * anchor (HEADLIGHT_SCALE; Gen2 height a further 2/3 since
+     * v1.9.36), centre height unchanged.
      */
     public static float[][] headlightOutline(int gen) {
         gen = clampGen(gen);
@@ -633,7 +654,7 @@ public final class BikeFactory {
         float[][] out = new float[p.length][2];
         for (int i = 0; i < p.length; i++) {
             out[i][0] = p[i][0] * HEADLIGHT_SCALE;
-            out[i][1] = cy + (p[i][1] - cy) * HEADLIGHT_SCALE;
+            out[i][1] = cy + (p[i][1] - cy) * headlightHeightScale(gen);
         }
         return out;
     }
@@ -2532,10 +2553,13 @@ public final class BikeFactory {
                 b.setMaterial(MATERIAL_BLACK_PLASTIC);
             }
         }
-        // Append the lamp at 2/3 size about its centre anchor.
-        // (Gen4 is rebuilt separately in gen4Headlight, v1.8.8.)
-        cowl.appendScaled(b.build(), 0f, headlightCentreY(gen),
-                HEADLIGHT_ANCHOR_Z, HEADLIGHT_SCALE);
+        // Append the lamp at 2/3 size about its centre anchor;
+        // Gen2 height a further 2/3 (v1.9.36), width/depth and
+        // centre height unchanged. (Gen4 is rebuilt separately
+        // in gen4Headlight, v1.8.8.)
+        cowl.appendScaledXYZ(b.build(), 0f, headlightCentreY(gen),
+                HEADLIGHT_ANCHOR_Z, HEADLIGHT_SCALE,
+                headlightHeightScale(gen), HEADLIGHT_SCALE);
         cowl.setMaterial(MATERIAL_BLACK_PLASTIC);
     }
 

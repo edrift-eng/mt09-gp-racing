@@ -64,6 +64,41 @@ final class MeshBuilder {
             idx[idxCount++] = base + m.indices[i];
     }
 
+    /**
+     * Append another mesh scaled per-axis about an anchor point.
+     * Normals are inverse-scaled and renormalised so lighting
+     * stays correct under a non-uniform squash; colours, UVs
+     * (incl. material codes) and winding are untouched.
+     */
+    void appendScaledXYZ(MeshData m, float ax, float ay, float az,
+                         float sx, float sy, float sz) {
+        int base = vertFloats / 12;
+        int need = vertFloats + m.vertices.length;
+        if (need > verts.length)
+            verts = Arrays.copyOf(verts,
+                    Math.max(need, verts.length * 2));
+        for (int i = 0; i < m.vertices.length; i += 12) {
+            verts[vertFloats++] = ax + (m.vertices[i] - ax) * sx;
+            verts[vertFloats++] = ay + (m.vertices[i + 1] - ay) * sy;
+            verts[vertFloats++] = az + (m.vertices[i + 2] - az) * sz;
+            float nx = m.vertices[i + 3] / sx;
+            float ny = m.vertices[i + 4] / sy;
+            float nz = m.vertices[i + 5] / sz;
+            float nl = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+            if (nl < 1e-8f) { nx = 0f; ny = 1f; nz = 0f; nl = 1f; }
+            verts[vertFloats++] = nx / nl;
+            verts[vertFloats++] = ny / nl;
+            verts[vertFloats++] = nz / nl;
+            for (int k = 6; k < 12; k++)
+                verts[vertFloats++] = m.vertices[i + k];
+        }
+        int needIdx = idxCount + m.indices.length;
+        if (needIdx > idx.length)
+            idx = Arrays.copyOf(idx, Math.max(needIdx, idx.length * 2));
+        for (int i = 0; i < m.indices.length; i++)
+            idx[idxCount++] = base + m.indices[i];
+    }
+
     // ---------------------------------------------------------------- colour
 
     static int withAlpha(int argb, int alpha) {
