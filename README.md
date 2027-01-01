@@ -1715,3 +1715,27 @@ docs/AUDIT.md. Proof (offline):
 your_files/MT09-v1.9.41-track-shapes-offline.png
 
 Headless tests: 2,636 PASS.
+
+## v1.9.42 (versionCode 61) — free soundtrack, beam cone removed, tail glow
+
+Soundtrack replaced with free-licensed racing music, packaged in
+APK, loudness-matched (-16 LUFS), silence-trimmed, authors credited
+in now-playing, in-game credits and here:
+- "Exhilarate" by Kevin MacLeod (incompetech.com), CC BY 4.0
+  https://creativecommons.org/licenses/by/4.0/
+  source https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300028
+- "Pixel Sprinter" by Zane Little Music, CC0 1.0
+  https://creativecommons.org/publicdomain/zero/1.0/
+  source https://opengameart.org/node/155943
+- "Volatile Reaction" by Kevin MacLeod (incompetech.com), CC BY 4.0
+  source https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400039
+- "Technological Messup" by Centurion_of_war, CC0 1.0
+  source https://opengameart.org/node/117317
+Changes to CC BY tracks: trimmed, loudness-normalised, re-encoded
+OGG. All instrumental (VOCAL/INST both play these).
+
+Headlight: artificial volumetric cone removed entirely; road
+illumination pool beam pattern kept and slightly strengthened.
+Tail light: dim running light, brightens on braking (player +
+rivals by deceleration), red glow pool on ground behind bike,
+stronger at night/rain, no cone.
