@@ -43,12 +43,15 @@ public final class RaceConditions {
         tyreWear = Math.min(1f, tyreWear
                 + dt * 0.0016f * load * compoundWearRate
                 * (cur == GameState.Weather.RAIN ? 0.55f : 1f));
-        if (locked) return null;
+        if (locked || cur == GameState.Weather.NIGHT) return null;
         weatherTimer += dt;
         if (weatherTimer < nextWeatherChange) return null;
         weatherTimer = 0f;
         nextWeatherChange = 60f + rng.nextFloat() * 80f;
-        GameState.Weather[] all = GameState.Weather.values();
+        // Dynamic changes stay within day weathers; night is a
+        // deliberate locked/random-roll choice, never a surprise.
+        GameState.Weather[] all = {GameState.Weather.SUNNY,
+                GameState.Weather.CLOUDY, GameState.Weather.RAIN};
         GameState.Weather next = all[(cur.ordinal()
                 + 1 + rng.nextInt(2)) % all.length];
         if (next == cur) return null;

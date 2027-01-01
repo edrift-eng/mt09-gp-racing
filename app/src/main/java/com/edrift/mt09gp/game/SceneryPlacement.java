@@ -50,6 +50,7 @@ public final class SceneryPlacement {
             PADDOCK = 3, WING = 4, VILLA = 5, MARSHAL = 6,
             SIGN_SPONSOR = 7, SIGN_CORNER = 8, SIGN_DISTANCE = 9,
             SIGN_MARSHAL = 10, GANTRY_SUPPORT = 11, BRIDGE_SUPPORT = 12,
+            FLOODLIGHT = 19,
             CROWD_SURFACE = 13, TENT = 14, FLAG_POLE = 15,
             PARKED_VEHICLE = 16, CAMPER = 17, PICNIC_SHELTER = 18;
 
@@ -339,6 +340,23 @@ public final class SceneryPlacement {
     }
 
     /** Flag marshal huts, behind the fence. */
+    /** Trackside floodlight poles (v1.9.40 night mode): every
+     *  ~100 m alternating sides, behind the fence with the same
+     *  whole-circuit clearance guarantee as other scenery. */
+    public static List<Item> floodlights(TrackData t) {
+        List<Item> out = new ArrayList<Item>();
+        int count = Math.max(24, (int) (t.length / 100f));
+        for (int i = 0; i < count; i++) {
+            float s = t.length * i / count;
+            int side = (i % 2 == 0) ? 1 : -1;
+            Item it = place(t, FLOODLIGHT, i, s, side,
+                    side * (t.width / 2 + 19f), 1.2f, 1.2f,
+                    true, 0, 0);
+            if (it != null) out.add(it);
+        }
+        return out;
+    }
+
     public static List<Item> marshalPosts(TrackData t) {
         List<Item> out = new ArrayList<Item>();
         float[] smp = new float[7];

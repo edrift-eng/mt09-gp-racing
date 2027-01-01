@@ -5,7 +5,7 @@ import java.util.Random;
 /** All mutable race state + motorcycle physics. Pure Java, fixed-step friendly. */
 public final class GameState {
     public enum Phase { SPLASH, INTRO, MENU, CINEMATIC, COUNTDOWN, RACE, FINISH, PAUSED, PHOTO, REPLAY }
-    public enum Weather { SUNNY, CLOUDY, RAIN }
+    public enum Weather { SUNNY, CLOUDY, RAIN, NIGHT }
 
     public volatile Phase phase = Phase.SPLASH;
     public float phaseTime = 0f;
@@ -323,7 +323,9 @@ public final class GameState {
     public void rollWeather() {
         if (weatherLocked) return;
         float r = rng.nextFloat();
-        weather = r < 0.45f ? Weather.SUNNY : (r < 0.75f ? Weather.CLOUDY : Weather.RAIN);
+        // v1.9.40: night joins the random pool (15%).
+        weather = r < 0.40f ? Weather.SUNNY : (r < 0.65f ? Weather.CLOUDY
+                : (r < 0.85f ? Weather.RAIN : Weather.NIGHT));
     }
 
     public float grip() {
@@ -341,6 +343,7 @@ public final class GameState {
     public static float weatherHandlingFactor(Weather w) {
         switch (w) {
             case SUNNY: return 1.10f;
+            case NIGHT: return 1.10f; // dry night = sunny grip
             case RAIN: return 0.80f;
             default: return 1.00f; // CLOUDY
         }
@@ -349,6 +352,7 @@ public final class GameState {
     public static float weatherEngineFactor(Weather w) {
         switch (w) {
             case SUNNY: return 0.95f;
+            case NIGHT: return 0.95f;
             case RAIN: return 0.90f;
             default: return 1.00f; // CLOUDY
         }

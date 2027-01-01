@@ -101,7 +101,8 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
     private final Map<String, Integer> decalTextures = new HashMap<String, Integer>();
     private final Map<String, List<GlMesh>> decalMeshes = new HashMap<String, List<GlMesh>>();
     private final Map<String, List<String>> decalTexPaths = new HashMap<String, List<String>>();
-    private GlMesh skyMesh, blobShadow, beamMesh, glowMesh;
+    private GlMesh skyMesh, blobShadow, beamMesh, beamPoolMesh, glowMesh;
+    private final List<GlMesh> nightMeshes = new ArrayList<GlMesh>();
     // v1.9.18 racing-line overlay ribbon, rebuilt only when
     // circuit/weather/gen/variant changes (braking zones depend on
     // all four); drawn semi-transparent over the road.
@@ -253,6 +254,7 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
         blobShadow = upload(disc(1.15f, 0.55f));
         glowMesh = upload(quad(0.16f, 0.07f));
         beamMesh = upload(coneBeam());
+        beamPoolMesh = upload(beamPool());
         showcaseFloor = upload(discColoured(2.85f, 0xFF59636E, 1f, 56));
         showcaseRing = upload(annulus(2.85f, 3.02f, 0xFFD5001C, 56));
         createMirrorFbo();
@@ -555,6 +557,8 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
                         ? ColourModel.RACE_EXPOSURE_RAIN
                 : game.weather == GameState.Weather.CLOUDY
                         ? ColourModel.RACE_EXPOSURE_CLOUDY
+                : game.weather == GameState.Weather.NIGHT
+                        ? ColourModel.RACE_EXPOSURE_NIGHT
                         : ColourModel.RACE_EXPOSURE_SUNNY;
         GLES30.glUniform1f(compExposure, exposure);
         GLES30.glUniform1f(compAo, quality >= 2 ? 0.55f : quality == 1 ? 0.35f : 0f);
@@ -1019,6 +1023,9 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
 
     private void weatherColours(float[] top, float[] hor, float[] sun, float[] fog) {
         switch (game.weather) {
+            case NIGHT: // deep blue night, moonlight + floodlights
+                set3(top, 0.015f, 0.035f, 0.10f); set3(hor, 0.10f, 0.14f, 0.24f);
+                set3(sun, 0.55f, 0.62f, 0.80f); set3(fog, 0.05f, 0.07f, 0.12f); break;
             case RAIN: // overcast late afternoon, cool grey, wet sheen
                 set3(top, 0.30f, 0.36f, 0.45f); set3(hor, 0.58f, 0.60f, 0.64f);
                 set3(sun, 0.42f, 0.44f, 0.48f); set3(fog, 0.54f, 0.58f, 0.63f); break;
@@ -1028,10 +1035,14 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
             default: { // per-circuit latitude/typical-weather preset, 17:00 hero
                 CircuitLighting preset = CircuitLighting.forTheme(
                         game.track != null ? game.track.theme : 0);
-                set3(top, preset.skyTop[0], preset.skyTop[1], preset.skyTop[2]);
-                set3(hor, preset.skyHorizon[0], preset.skyHorizon[1], preset.skyHorizon[2]);
+                // v1.9.40 sunny fix (Justin: grey/overcast, no sun or
+                // cloud detail): saturated blue zenith, pale horizon,
+                // not the washed preset/panorama mix.
+                set3(top, preset.skyTop[0] * 0.55f, preset.skyTop[1] * 0.85f,
+                        Math.min(1f, preset.skyTop[2] * 1.18f));
+                set3(hor, 0.72f, 0.84f, 0.96f);
                 set3(sun, preset.sunColour[0], preset.sunColour[1], preset.sunColour[2]);
-                set3(fog, preset.fogColour[0], preset.fogColour[1], preset.fogColour[2]);
+                set3(fog, 0.68f, 0.79f, 0.92f);
                 break;
             }
         }
@@ -1087,12 +1098,16 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
         GLES30.glUniform3fv(skyTop, 1, top, 0);
         GLES30.glUniform3fv(skyHor, 1, hor, 0);
         GLES30.glUniform1f(skyTime, time);
-        GLES30.glUniform1f(skyCloud, game.weather == GameState.Weather.SUNNY ? 0.25f
-                : game.weather == GameState.Weather.CLOUDY ? 0.65f : 0.95f);
+        GLES30.glUniform1f(skyCloud, game.weather == GameState.Weather.SUNNY ? 0.32f
+                : game.weather == GameState.Weather.CLOUDY ? 0.65f
+                : game.weather == GameState.Weather.NIGHT ? 0.10f : 0.95f);
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, skyTex);
         GLES30.glUniform1i(skyTexU, 0);
-        GLES30.glUniform1f(skyOnU, skyTex != 0 ? 1f : 0f);
+        // Panorama was greying sunny skies: shader mixes it far
+        // less for SUNNY and not at all at night.
+        GLES30.glUniform1f(skyOnU, skyTex != 0
+                && game.weather != GameState.Weather.NIGHT ? 1f : 0f);
         GLES30.glUniform1f(skyWeatherU, game.weather.ordinal());
         bindMesh(skyMesh, true);
         GLES30.glDrawElements(GLES30.GL_TRIANGLES, skyMesh.count, GLES30.GL_UNSIGNED_INT, 0);
@@ -1105,10 +1120,14 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
         GLES30.glUniform3f(uSunDir, sunDir[0], sunDir[1], sunDir[2]);
         GLES30.glUniform3fv(uSunCol, 1, sun, 0);
         float amb = game.weather == GameState.Weather.RAIN
-                ? ColourModel.RACE_AMB_RAIN : ColourModel.RACE_AMB_SUNNY;
+                ? ColourModel.RACE_AMB_RAIN
+                : game.weather == GameState.Weather.NIGHT
+                        ? ColourModel.RACE_AMB_NIGHT
+                        : ColourModel.RACE_AMB_SUNNY;
         GLES30.glUniform3f(uAmb, amb * hor[0], amb * hor[1], amb * hor[2]);
         GLES30.glUniform3fv(uFogCol, 1, fog, 0);
-        GLES30.glUniform1f(uFogDen, game.weather == GameState.Weather.RAIN ? 0.00125f : 0.00052f);
+        GLES30.glUniform1f(uFogDen, game.weather == GameState.Weather.RAIN ? 0.00125f
+                : game.weather == GameState.Weather.NIGHT ? 0.00085f : 0.00052f);
         GLES30.glUniform1f(uWet, game.weather == GameState.Weather.RAIN ? 1f : 0f);
         GLES30.glUniform1f(uWetness, game.weather == GameState.Weather.RAIN ? 1f
                 : game.weather == GameState.Weather.CLOUDY ? 0.45f : 0.08f);
@@ -1122,7 +1141,8 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
         gen4Light.sunCol = sun;
         gen4Light.amb = new float[]{amb * hor[0], amb * hor[1], amb * hor[2]};
         gen4Light.fogCol = fog;
-        gen4Light.fogDen = game.weather == GameState.Weather.RAIN ? 0.00125f : 0.00052f;
+        gen4Light.fogDen = game.weather == GameState.Weather.RAIN ? 0.00125f
+                : game.weather == GameState.Weather.NIGHT ? 0.00085f : 0.00052f;
         gen4Light.haze = (quality == 0 ? 0.55f : 1f)
                 * (0.7f + 0.6f * CircuitLighting.forTheme(
                         game.track != null ? game.track.theme : 0).haze);
@@ -1145,6 +1165,12 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
         GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA);
         GLES30.glDepthMask(false);
         for (GlMesh m : worldMeshes) if (m.transparent) drawMesh(m, IDENTITY);
+        if (game.weather == GameState.Weather.NIGHT) {
+            GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE);
+            for (GlMesh m : nightMeshes) drawMesh(m, IDENTITY);
+            GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA,
+                    GLES30.GL_ONE_MINUS_SRC_ALPHA);
+        }
         drawRacingLineOverlay();
         drawBlobShadows();
         if (!mirrorPass) drawSkidTrail();
@@ -1579,7 +1605,8 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
 
     private void drawBlobShadows() {
         GLES30.glUniform1f(uAlpha,
-                game.weather == GameState.Weather.RAIN ? 0.30f : 0.58f);
+                game.weather == GameState.Weather.RAIN ? 0.30f
+                        : game.weather == GameState.Weather.NIGHT ? 0.22f : 0.58f);
         drawBlob(game.px, game.py + 0.03f, game.pz, game.heading);
         if (game.mode != GameState.MODE_TIME_TRIAL)
             for (GameState.Rival r : game.rivals) drawBlob(r.px, r.py + 0.03f, r.pz, r.heading);
@@ -1596,21 +1623,57 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
         drawMesh(blobShadow, m);
     }
 
+    /** Headlight beams (v1.9.40): wide hotspot+spill cone with
+     *  distance falloff rings + road illumination pool, per-gen
+     *  lamp height, player + rivals. Alpha by weather: night
+     *  strongest, rain/cloudy visible, sunny faint DRL glow. */
     private void drawBeamsAndGlows() {
-        if (game.weather == GameState.Weather.SUNNY) return;
+        float alpha;
+        switch (game.weather) {
+            case NIGHT: alpha = 0.34f; break;
+            case RAIN: alpha = 0.20f; break;
+            case CLOUDY: alpha = 0.12f; break;
+            default: alpha = 0.045f; break;
+        }
         GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE);
-        GLES30.glUniform1f(uAlpha, 0.16f);
-        float[] bm = new float[16];
-        bikeMatrix(bm, game.px, game.py, game.pz, game.heading, game.lean);
-        float[] hm = new float[16];
-        Matrix.setIdentityM(hm, 0);
-        Matrix.translateM(hm, 0, 0f, 0.92f, -0.72f);
-        float[] full = new float[16];
-        Matrix.multiplyMM(full, 0, bm, 0, hm, 0);
-        drawMesh(beamMesh, full);
+        GLES30.glDisable(GLES30.GL_CULL_FACE);
+        drawBeam(game.px, game.py, game.pz, game.heading, game.lean,
+                game.gen, alpha);
+        if (game.mode != GameState.MODE_TIME_TRIAL)
+            for (GameState.Rival r : game.rivals)
+                drawBeam(r.px, r.py, r.pz, r.heading, r.lean, r.gen,
+                        alpha * 0.8f);
+        GLES30.glEnable(GLES30.GL_CULL_FACE);
         GLES30.glUniform1f(uAlpha, 1f);
         GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA);
     }
+
+    private void drawBeam(float px, float py, float pz, float heading,
+                          float lean, int gen, float alpha) {
+        // Per-generation lamp height/forward offset (metres).
+        float lampY = gen == 1 ? 0.98f : gen == 2 ? 0.94f
+                : gen == 3 ? 0.90f : 0.88f;
+        float lampZ = gen == 4 ? -0.78f : -0.72f;
+        float[] bm = new float[16];
+        bikeMatrix(bm, px, py, pz, heading, lean);
+        float[] hm = new float[16];
+        Matrix.setIdentityM(hm, 0);
+        Matrix.translateM(hm, 0, 0f, lampY, lampZ);
+        float[] full = new float[16];
+        Matrix.multiplyMM(full, 0, bm, 0, hm, 0);
+        GLES30.glUniform1f(uAlpha, alpha);
+        drawMesh(beamMesh, full);
+        // Road pool: flattened ellipse ahead of the bike, aligned
+        // to heading (not lean) so it stays on the tarmac.
+        float[] pm = new float[16];
+        Matrix.setIdentityM(pm, 0);
+        float fx = (float) Math.sin(heading), fz = -(float) Math.cos(heading);
+        Matrix.translateM(pm, 0, px + fx * 11f, py + 0.09f, pz + fz * 11f);
+        Matrix.rotateM(pm, 0, (float) Math.toDegrees(-heading), 0, 1, 0);
+        GLES30.glUniform1f(uAlpha, alpha * 0.85f);
+        drawMesh(beamPoolMesh, pm);
+    }
+
 
 
     // ------------------------------------------------------- menu showcase
@@ -1651,15 +1714,21 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
         GLES30.glUniformMatrix4fv(skyMvp, 1, false, mvp, 0);
         float[] sunDir = heroSun();
         GLES30.glUniform3f(skySun, sunDir[0], sunDir[1], sunDir[2]);
-        GLES30.glUniform3f(skyTop, 0.36f, 0.55f, 0.78f);
-        GLES30.glUniform3f(skyHor, 0.78f, 0.87f, 0.95f);
+        boolean menuNight = game.weather == GameState.Weather.NIGHT;
+        if (menuNight) {
+            GLES30.glUniform3f(skyTop, 0.015f, 0.035f, 0.10f);
+            GLES30.glUniform3f(skyHor, 0.10f, 0.14f, 0.24f);
+        } else {
+            GLES30.glUniform3f(skyTop, 0.16f, 0.42f, 0.92f);
+            GLES30.glUniform3f(skyHor, 0.72f, 0.84f, 0.96f);
+        }
         GLES30.glUniform1f(skyTime, time);
-        GLES30.glUniform1f(skyCloud, 0.18f);
+        GLES30.glUniform1f(skyCloud, menuNight ? 0.10f : 0.30f);
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, skyTex);
         GLES30.glUniform1i(skyTexU, 0);
-        GLES30.glUniform1f(skyOnU, skyTex != 0 ? 0.55f : 0f);
-        GLES30.glUniform1f(skyWeatherU, 3f);
+        GLES30.glUniform1f(skyOnU, skyTex != 0 && !menuNight ? 0.35f : 0f);
+        GLES30.glUniform1f(skyWeatherU, menuNight ? 3f : 0f);
         bindMesh(skyMesh, true);
         GLES30.glDrawElements(GLES30.GL_TRIANGLES, skyMesh.count, GLES30.GL_UNSIGNED_INT, 0);
         GLES30.glDepthMask(true);
@@ -1806,7 +1875,8 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
         GLES30.glUniform1i(texSampler, 0);
         GLES30.glUniform1f(texAlpha, 1f);
-        GLES30.glUniform1f(texEmissive, 0f);
+        GLES30.glUniform1f(texEmissive,
+                game.weather == GameState.Weather.NIGHT ? 0.85f : 0f);
         float[] bm = new float[16];
         bikeMatrix(bm, game.px, game.py, game.pz, game.heading, game.lean,
                 game.dyn != null ? game.dyn.pitch : 0f);
@@ -2047,6 +2117,8 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
     private void buildWorld(TrackData t, int trackIdx) {
         for (GlMesh m : worldMeshes) deleteMesh(m);
         worldMeshes.clear();
+        for (GlMesh m : nightMeshes) deleteMesh(m);
+        nightMeshes.clear();
         for (GlMesh m : signMeshes) deleteMesh(m);
         signMeshes.clear();
         for (int tex : signTextures)
@@ -2170,6 +2242,8 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
         // tyre marbles offline + static skid decals in braking zones
         buildMarbles(opaque, t, rng);
         buildSkidDecals(trans, t);
+        // trackside floodlights (v1.9.40 night mode)
+        buildFloodlights(opaque, t);
         // corner name boards + sponsor signs (textured)
         buildSigns(t);
 
@@ -2179,6 +2253,61 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
         worldMeshes.add(tm);
     }
 
+
+    /** Floodlight poles alongside the track (v1.9.40): tall mast,
+     *  angled head with emissive lamp panel (mat 18 flat emissive,
+     *  blooms at night), plus a translucent light pool on the road
+     *  in nightMeshes (drawn only in NIGHT weather). Poles are
+     *  built in every weather so the circuit furniture is
+     *  consistent; placement behind the fence via
+     *  SceneryPlacement.floodlights. */
+    private void buildFloodlights(Builder b, TrackData t) {
+        Builder pools = new Builder();
+        float[] pole = col(0xFF3A4149);
+        float[] lamp = col(0xFFFFF6DC);
+        for (SceneryPlacement.Item it : SceneryPlacement.floodlights(t)) {
+            float gy = TerrainProfile.heightAt(t, it.cx, it.cz);
+            addOrientedBox(b, it.cx, gy + 7f, it.cz, it.tx, it.tz,
+                    0.32f, 14f, 0.32f, pole, 6f);
+            // head arm reaching toward the track + lamp panel
+            float hx = it.wx(0, -it.side * 2.2f);
+            float hz = it.wz(0, -it.side * 2.2f);
+            addOrientedBox(b, it.wx(0, -it.side * 1.1f), gy + 14.1f,
+                    it.wz(0, -it.side * 1.1f), it.tx, it.tz,
+                    0.22f, 0.22f, 2.4f, pole, 6f);
+            addOrientedBox(b, hx, gy + 13.8f, hz, it.tx, it.tz,
+                    2.6f, 0.9f, 0.35f, lamp, 18f);
+            // light pool on the road below/inside the lamp
+            float[] smp = new float[7];
+            t.sample(it.s, smp);
+            float px = smp[0], pz = smp[2], py = smp[1] + 0.10f;
+            int seg = 20;
+            float[] radii = {0f, 0.55f, 1f};
+            float[] alphas = {0.30f, 0.16f, 0f};
+            for (int ring = 0; ring + 1 < radii.length; ring++) {
+                for (int i = 0; i < seg; i++) {
+                    double a0 = i / (double) seg * Math.PI * 2;
+                    double a1 = (i + 1) / (double) seg * Math.PI * 2;
+                    double[] ang = {a0, a0, a1, a1};
+                    int[] rr = {ring, ring + 1, ring + 1, ring};
+                    for (int k = 0; k < 4; k++) {
+                        float ex = (float) Math.cos(ang[k]) * radii[rr[k]];
+                        float ez = (float) Math.sin(ang[k]) * radii[rr[k]];
+                        pools.vert(px + (ex * it.tx + ez * (-it.tz)) * 17f,
+                                py,
+                                pz + (ex * it.tz + ez * it.tx) * 17f,
+                                0, 1, 0, lamp[0], lamp[1], lamp[2],
+                                alphas[rr[k]], radii[rr[k]], 18f);
+                    }
+                    pools.tri(0, 2, 1); pools.tri(0, 3, 2);
+                    pools.base += 4;
+                }
+            }
+        }
+        GlMesh pm = upload(pools.build());
+        pm.transparent = true;
+        nightMeshes.add(pm);
+    }
 
     /** Distant venue silhouettes: Tuscan cypress/farmhouses, Silverstone
      *  village + turbine, Laguna oaks, Phillip Island coastal scrub.
@@ -3363,22 +3492,66 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
         return b.build();
     }
 
+    /** Wide beam: hotspot core + spill, elliptical rings with
+     *  inverse-distance style alpha falloff (v1.9.40). Local -z
+     *  is forward, lamp at origin, beam angled slightly down. */
     private MeshData coneBeam() {
         Builder b = new Builder();
-        float[] c = col(0xFFFFF2C8);
-        int seg = 14;
-        for (int i = 0; i < seg; i++) {
-            double a0 = i / (double) seg * Math.PI * 2, a1 = (i + 1) / (double) seg * Math.PI * 2;
-            b.vert(0, 0, 0, 0, 0, -1, c[0], c[1], c[2], 0.5f, 0, 0);
-            b.vert((float) Math.cos(a0) * 2.6f, (float) Math.sin(a0) * 1.4f - 0.5f, -26f,
-                    0, 0, -1, c[0], c[1], c[2], 0.0f, 1, 0);
-            b.vert((float) Math.cos(a1) * 2.6f, (float) Math.sin(a1) * 1.4f - 0.5f, -26f,
-                    0, 0, -1, c[0], c[1], c[2], 0.0f, 1, 0);
-            b.tri(0, 1, 2);
-            b.base += 3;
+        float[] c = col(0xFFFFF4D6);
+        int seg = 18;
+        float[] dist = {0f, 3f, 8f, 16f, 26f, 38f};
+        float[] rx = {0.10f, 0.85f, 1.9f, 3.4f, 5.0f, 6.8f};
+        float[] ry = {0.07f, 0.42f, 0.85f, 1.35f, 1.85f, 2.4f};
+        float[] al = {0.95f, 0.62f, 0.38f, 0.20f, 0.10f, 0.0f};
+        for (int ring = 0; ring + 1 < dist.length; ring++) {
+            for (int i = 0; i < seg; i++) {
+                double a0 = i / (double) seg * Math.PI * 2;
+                double a1 = (i + 1) / (double) seg * Math.PI * 2;
+                float[][] pt = new float[4][3];
+                double[] ang = {a0, a0, a1, a1};
+                int[] rr = {ring, ring + 1, ring + 1, ring};
+                for (int k = 0; k < 4; k++) {
+                    pt[k][0] = (float) Math.cos(ang[k]) * rx[rr[k]];
+                    pt[k][1] = (float) Math.sin(ang[k]) * ry[rr[k]]
+                            - dist[rr[k]] * 0.028f;
+                    pt[k][2] = -dist[rr[k]];
+                }
+                for (int k = 0; k < 4; k++)
+                    b.vert(pt[k][0], pt[k][1], pt[k][2], 0, 0, -1,
+                            c[0], c[1], c[2], al[rr[k]], 0, 18f);
+                b.tri(0, 1, 2); b.tri(0, 2, 3);
+                b.base += 4;
+            }
         }
         return b.build();
     }
+
+    /** Elliptical road illumination pool, alpha to zero at edge. */
+    private MeshData beamPool() {
+        Builder b = new Builder();
+        float[] c = col(0xFFFFEFC4);
+        int seg = 24;
+        float[] radii = {0f, 0.45f, 0.75f, 1f};
+        float[] alphas = {0.85f, 0.55f, 0.26f, 0f};
+        for (int ring = 0; ring + 1 < radii.length; ring++) {
+            for (int i = 0; i < seg; i++) {
+                double a0 = i / (double) seg * Math.PI * 2;
+                double a1 = (i + 1) / (double) seg * Math.PI * 2;
+                double[] ang = {a0, a0, a1, a1};
+                int[] rr = {ring, ring + 1, ring + 1, ring};
+                for (int k = 0; k < 4; k++)
+                    b.vert((float) Math.cos(ang[k]) * radii[rr[k]] * 4.6f,
+                            0f,
+                            (float) Math.sin(ang[k]) * radii[rr[k]] * 10.5f,
+                            0, 1, 0, c[0], c[1], c[2], alphas[rr[k]],
+                            radii[rr[k]], 18f);
+                b.tri(0, 2, 1); b.tri(0, 3, 2);
+                b.base += 4;
+            }
+        }
+        return b.build();
+    }
+
 
     // ---------------------------------------------------------------- shaders
     // Emergency fallback shaders: deliberately trivial so a driver that
@@ -3834,11 +4007,22 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
             "   vec2 quad = vec2(mod(uWeatherIdx, 2.0), floor(uWeatherIdx / 2.0));\n" +
             "   vec2 suv = (quad + vec2(az, el)) * 0.5;\n" +
             "   vec3 skyTexCol = texture(uSkyTex, vec2(suv.x, 1.0 - suv.y)).rgb;\n" +
-            "   col = mix(col, skyTexCol, uSkyOn * 0.80); }\n" +
+            "   float panoMix = uWeatherIdx < 0.5 ? 0.22\n" +
+            "       : uWeatherIdx < 1.5 ? 0.50 : 0.65;\n" +
+            "   col = mix(col, skyTexCol, uSkyOn * panoMix); }\n" +
             // sun disc + corona + wide warm scatter, dimmed by cloud
             " float sunVis = 1.0 - uCloud*0.82;\n" +
-            " col += vec3(1.0,0.80,0.52) * smoothstep(0.9993,0.9997,sunD) * 2.6 * sunVis;\n" +
-            " col += pow(vec3(1.0,0.72,0.42), vec3(2.2)) * (pow(sunD,180.0)*0.85 + pow(sunD,10.0)*0.30) * sunVis;\n" +
+            " if (uWeatherIdx > 2.5) { // night: moon disc + halo\n" +
+            "   col += vec3(0.92,0.95,1.0) * smoothstep(0.9990,0.9996,sunD) * 1.8;\n" +
+            "   col += vec3(0.45,0.55,0.80) * (pow(sunD,220.0)*0.55 + pow(sunD,18.0)*0.10);\n" +
+            "   vec3 sd = d * 160.0; vec3 cell = floor(sd);\n" +
+            "   float star = step(0.9975, hash(cell.xy + cell.z * 17.0));\n" +
+            "   float tw = 0.65 + 0.35 * sin(uTime * 2.0 + hash(cell.yz) * 40.0);\n" +
+            "   col += vec3(0.9,0.93,1.0) * star * tw * smoothstep(0.03,0.25,d.y) * 0.85;\n" +
+            " } else { // visible sun disc + corona + warm scatter\n" +
+            "   col += vec3(1.0,0.86,0.58) * smoothstep(0.9986,0.9994,sunD) * 3.2 * sunVis;\n" +
+            "   col += pow(vec3(1.0,0.74,0.42), vec3(2.2)) * (pow(sunD,140.0)*1.1 + pow(sunD,8.0)*0.34) * sunVis;\n" +
+            " }\n" +
             // layered clouds: high wisps + main deck, shaded bases, sun-lit edges
             " if (d.y > 0.008) {\n" +
             "   vec2 cp = d.xz / (d.y + 0.20);\n" +
@@ -3846,10 +4030,12 @@ public final class GlRenderer implements GLSurfaceView.Renderer {
             "   float detail = fbm(cp*4.6 - vec2(uTime*0.010, 0.0));\n" +
             "   float cover = smoothstep(1.02-uCloud*0.92, 1.14-uCloud*0.42, deck*0.72+detail*0.38);\n" +
             "   float shade = clamp(0.55 + detail*0.75, 0.0, 1.25);\n" +
-            "   vec3 cloudLit = mix(vec3(1.02,0.90,0.78), vec3(0.62,0.65,0.70), uCloud);\n" +
-            "   vec3 cloudBase = mix(vec3(0.72,0.72,0.78), vec3(0.34,0.37,0.43), uCloud);\n" +
+            "   vec3 cloudLit = uWeatherIdx > 2.5 ? vec3(0.10,0.12,0.18)\n" +
+            "       : mix(vec3(1.12,1.08,1.02), vec3(0.62,0.65,0.70), uCloud);\n" +
+            "   vec3 cloudBase = uWeatherIdx > 2.5 ? vec3(0.04,0.05,0.09)\n" +
+            "       : mix(vec3(0.78,0.82,0.90), vec3(0.34,0.37,0.43), uCloud);\n" +
             "   vec3 cloudCol = mix(cloudBase, cloudLit, shade*0.62 + pow(sunD,3.0)*0.38*sunVis);\n" +
-            "   col = mix(col, cloudCol, cover * smoothstep(0.008,0.10,d.y) * 0.94 * (1.0 - uSkyOn * 0.55));\n" +
+            "   col = mix(col, cloudCol, cover * smoothstep(0.008,0.10,d.y) * 0.94);\n" +
             "   float wisp = smoothstep(0.62,0.92, fbm(cp*vec2(0.7,2.6)+vec2(uTime*0.004,3.7)));\n" +
             "   col = mix(col, mix(vec3(1.0,0.94,0.88), vec3(0.55,0.58,0.64), uCloud),\n" +
             "             wisp * smoothstep(0.10,0.38,d.y) * (1.0-cover) * (0.34+uCloud*0.30));\n" +

@@ -12,6 +12,8 @@ public final class ColourModel {
     public static final float RACE_EXPOSURE_RAIN = 0.96f;
     public static final float RACE_AMB_SUNNY = 0.30f;
     public static final float RACE_AMB_RAIN = 0.42f;
+    public static final float RACE_EXPOSURE_NIGHT = 1.05f;
+    public static final float RACE_AMB_NIGHT = 0.55f;
 
     private ColourModel() {}
 

@@ -1671,3 +1671,30 @@ other off-track 15%/500ms, capped at 60 km/h.
   130.1 / 94.0 km/h.
 
 Headless tests: 2,631 PASS.
+
+## v1.9.40 (versionCode 59) — sunny sky, headlight beam, night mode
+
+Justin: sunny sky grey/overcast with no sun or cloud detail;
+headlight beam wider with a better lighting model; add a night
+weather mode with trackside lighting.
+
+- Sunny sky: saturated blue gradient, larger sun disc + corona,
+  bright white cloud deck; packaged sky panorama mix cut for
+  sunny (0.80 -> 0.22, it was greying the sky). Cloudy/rain
+  keep their greyer looks; sun glare cap unchanged.
+- Headlight beam: wide elliptical hotspot+spill cone (38 m,
+  13.6 m wide at the end) with ring alpha falloff, plus an
+  elliptical road illumination pool ahead of the bike; per-gen
+  lamp height/offset, player + rivals, alpha by weather
+  (night 0.34, rain 0.20, cloudy 0.12, sunny 0.045).
+- NIGHT weather: selectable in the menu weather cycle and 15%
+  of random rolls; dynamic mid-race changes stay within day
+  weathers. Dark blue sky, stars, moon, floodlight poles every
+  ~100 m alternating sides on all 8 circuits (36-62 per track,
+  behind the fence), emissive lamp heads, light pools on the
+  road, illuminated signage, menu preview goes night too.
+  Dry night grip/physics = sunny (handling 1.10, engine 0.95,
+  brake 1.00, dry surface).
+- Proof render (offline): your_files/MT09-v1.9.40-sky-night-offline.png
+
+Headless tests: 2,634 PASS.

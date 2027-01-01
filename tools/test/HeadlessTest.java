@@ -3991,6 +3991,47 @@ public class HeadlessTest {
                 check(false, "v1.9.39 wiring readable: " + e);
             }
         }
+            // v1.9.40 night mode: dry grip = sunny, floodlights
+            // behind fence on all 8 circuits, sky/beam wiring.
+            check(GameState.weatherHandlingFactor(GameState.Weather.NIGHT)
+                            == GameState.weatherHandlingFactor(GameState.Weather.SUNNY)
+                    && GameState.weatherEngineFactor(GameState.Weather.NIGHT)
+                            == GameState.weatherEngineFactor(GameState.Weather.SUNNY)
+                    && GameState.weatherBrakeFactor(GameState.Weather.NIGHT) == 1f
+                    && SurfaceGrip.stateFor(GameState.Weather.NIGHT)
+                            == SurfaceGrip.State.DRY,
+                    "v1.9.40 night dry grip = sunny");
+            try {
+                String[] ids = {"phillip_island", "mugello", "silverstone",
+                        "laguna_seca", "bathurst", "sepang", "jerez", "assen"};
+                boolean ok = true; StringBuilder sb = new StringBuilder();
+                for (String id : ids) {
+                    TrackData rt = realTrack(id);
+                    java.util.List<SceneryPlacement.Item> fl =
+                            SceneryPlacement.floodlights(rt);
+                    sb.append(id).append("=").append(fl.size()).append(" ");
+                    if (fl.size() < 24) ok = false;
+                    for (SceneryPlacement.Item it : fl)
+                        if (!SceneryPlacement.clearOfTrack(rt, it)) ok = false;
+                }
+                check(ok, "v1.9.40 floodlights all circuits behind fence " + sb);
+            } catch (Exception e) {
+                check(false, "v1.9.40 floodlights readable: " + e);
+            }
+            try {
+                String gl = new String(java.nio.file.Files.readAllBytes(
+                        java.nio.file.Paths.get("app/src/main/java/com/"
+                                + "edrift/mt09gp/gl/GlRenderer.java")),
+                        "UTF-8");
+                check(gl.contains("panoMix") && gl.contains("0.9986,0.9994")
+                        && gl.contains("night: moon disc")
+                        && gl.contains("buildFloodlights")
+                        && gl.contains("beamPoolMesh")
+                        && gl.contains("case NIGHT: alpha = 0.34f"),
+                        "v1.9.40 sunny sky + beam + night wiring");
+            } catch (Exception e) {
+                check(false, "v1.9.40 wiring readable: " + e);
+            }
         System.out.println(failures == 0 ? "ALL PASS" : failures + " FAILURES");
         if (failures > 0) System.exit(1);
     }
