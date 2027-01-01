@@ -1550,3 +1550,29 @@ reference photos attached."
   your_files/MT09-v1.9.33-gen2-headlight-offline.png
 
 Headless tests: 2,620 PASS.
+
+## v1.9.34 (versionCode 53) — Gen2 eye height + Gen3 eyebrows
+
+Justin: "Adjust the gen 2 headlight so they are the same height
+across the length of each side instead of tapered a d taller
+towards the centre." and "Remove the eye brows on the gen 3
+headlight" and "The turn arrow is appearing too late".
+
+- Gen2 eyes: top/bottom edges parallel, uniform 85 mm
+  (pre-scale) height from centre nose to outer corner, no
+  taper. Projector/outer LED/slats re-centred, eyebrow ridge
+  and ribbed DRL strip parallel to the eye edges. Rest of the
+  v1.9.33 rework unchanged (mask, nose panel, winglets, 2/3
+  size, no flat lens/ring/arches/circles).
+- Gen3 eyebrows removed: upper wing DRL pipes and brow panel
+  above the lamp gone; projector, vertical DRL strips and
+  cowl cheeks unchanged. Other generations untouched.
+- Proof renders (offline, flat-lit):
+  your_files/MT09-v1.9.34-gen2-headlight-offline.png and
+  your_files/MT09-v1.9.34-gen3-headlight-offline.png
+- Turn arrow earlier: speed-scaled lookahead 1000 m at a
+  standstill to 1600 m at speed (was 450 m cap), so the next
+  turn shows continuously with distance counting down, well
+  before the braking zone.
+
+Headless tests: 2,624 PASS.

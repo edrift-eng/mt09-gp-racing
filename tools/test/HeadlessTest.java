@@ -700,15 +700,19 @@ public class HeadlessTest {
             // Gen4 superseded by the v1.8.8 headlight rebuild
             // (63,140 tris; asserted in the v1.8.8 block below).
             int[] sculptTris = {3656, 116, 2256, 0}; // v1.9.26 Gen1-3 sculpt
-            // v1.9.33 Gen2 headlight reference rework adds tris.
-            int gen2Rework = gen == 2 ? 1486 : 0;
+            // v1.9.33 Gen2 headlight reference rework adds tris;
+            // v1.9.34 uniform-height eye (5->4 outline points)
+            // removes 48; Gen3 eyebrow removal removes 156.
+            int gen2Rework = gen == 2 ? 1486 - 48 : 0;
+            int gen3BrowRemoved = gen == 3 ? 156 : 0;
             check(bike.triangleCount()
                             == (gen == 4 ? 63140
                                     : v184Lod0Tris[gen - 1]
                                             - ringTris[gen - 1]
                                             - (gen == 2 ? 2480 : 0)
                                             + sculptTris[gen - 1]
-                                            + gen2Rework)
+                                            + gen2Rework
+                                            - gen3BrowRemoved)
                             && smokedVerts == 192
                             && (gen == 2 || gen == 3
                                     ? clearVerts == 0 : clearVerts > 0),
@@ -789,7 +793,8 @@ public class HeadlessTest {
                     "gen" + gen + " emitter cluster width ratio="
                             + cRatio + " w=" + (eMaxX - eMinX));
             // Gen2 ring band now holds v1.9.33 bezel/nose/DRL-rib
-            // geometry (862 verts), not a ring. Gen4 ring band now holds rebuilt cowl seams/housing
+            // geometry (840 verts since the v1.9.34 eye reshape),
+            // not a ring. Gen4 ring band now holds rebuilt cowl seams/housing
             // (v1.8.8), not a ring; ring absence is asserted via
             // headlightRingPresent + the v1.8.8 block.
             check(BikeFactory.headlightRingPresent(gen) == (gen == 1)
@@ -797,7 +802,7 @@ public class HeadlessTest {
                                     ? ringBandVerts
                                             == v184RingBandVerts[gen - 1]
                                     : gen == 4 ? ringBandVerts == 365
-                                    : gen == 2 ? ringBandVerts == 862
+                                    : gen == 2 ? ringBandVerts == 840
                                     : ringBandVerts
                                             < v184RingBandVerts[gen - 1] / 2),
                     "gen" + gen + " headlight black ring "
@@ -867,8 +872,17 @@ public class HeadlessTest {
             check(gen == 2
                             ? Math.abs((eMaxX - eMinX) - 0.250667f) < 0.001f
                                     && Math.abs((eMaxY - eMinY)
-                                            - 0.080650f) < 0.001f
-                                    && bike.triangleCount() == 64776 + 116 + 1486
+                                            - 0.078650f) < 0.001f
+                                    && bike.triangleCount()
+                                            == 64776 + 116 + 1486 - 48
+                            : gen == 3
+                            // v1.9.34 eyebrows removed: emissive
+                            // cluster is projector + vertical DRLs.
+                            ? Math.abs((eMaxX - eMinX) - 0.152624f) < 0.001f
+                                    && Math.abs((eMaxY - eMinY)
+                                            - 0.103754f) < 0.001f
+                                    && bike.triangleCount()
+                                            == v185Lod0Tris[2] + 2256 - 156
                             : gen == 4
                             ? Math.abs((eMaxX - eMinX) - 0.314734f) < 0.001f
                                     && Math.abs((eMaxY - eMinY)
@@ -938,6 +952,10 @@ public class HeadlessTest {
                 int expected = v186Tris[gen - 1][lod]
                         - (gen == 2 ? gen2Removed[lod] : 0)
                         + (gen == 2 ? new int[]{1486, 1078, 156}[lod] : 0)
+                        // v1.9.34: Gen2 uniform-height eye,
+                        // Gen3 eyebrows removed.
+                        - (gen == 2 ? new int[]{48, 48, 28}[lod] : 0)
+                        - (gen == 3 ? new int[]{156, 120, 20}[lod] : 0)
                         + (lod == 0 ? new int[]{3656, 116, 2256, 0}[gen - 1] : 0);
                 check(tris == expected,
                         "v1.8.7 gen" + gen + " lod" + lod + " tris="
@@ -979,7 +997,7 @@ public class HeadlessTest {
             }
             check(emissVerts == 892
                             && Math.abs((eMaxX - eMinX) - 0.250667f) < 0.001f
-                            && Math.abs((eMaxY - eMinY) - 0.080650f) < 0.001f
+                            && Math.abs((eMaxY - eMinY) - 0.078650f) < 0.001f
                             && GenerationRegistry.entry(2).positionLights
                                     .contains("removed at user direction"),
                     "v1.8.7 gen2 arches/circles absent emissVerts="
@@ -3757,23 +3775,65 @@ public class HeadlessTest {
                             && com.edrift.mt09gp.game.TurnArrowModel
                                     .chevronsFor(0.02f) == 3,
                     "v1.9.33 turn arrow severity chevrons");
-            // Gen2 trapezoid eye: tall inner, wedged outer, mirrored.
+            // v1.9.34: arrow appears much earlier — speed-scaled
+            // 1000-1600 m lookahead, next turn shown continuously
+            // with distance counting down (was 450 m cap).
+            check(com.edrift.mt09gp.game.TurnArrowModel
+                                    .lookaheadForSpeed(0f) == 1000f
+                            && com.edrift.mt09gp.game.TurnArrowModel
+                                    .lookaheadForSpeed(50f) == 1400f
+                            && com.edrift.mt09gp.game.TurnArrowModel
+                                    .lookaheadForSpeed(100f) == 1600f,
+                    "v1.9.34 turn arrow lookahead speed-scaled");
+            {
+                int fn = 300;
+                float[] fCum = new float[fn], fCurv = new float[fn];
+                for (int i = 0; i < fn; i++) fCum[i] = i * 10f;
+                for (int i = 90; i < 102; i++) fCurv[i] = 0.012f;
+                com.edrift.mt09gp.game.TurnArrowModel.Turn far =
+                        com.edrift.mt09gp.game.TurnArrowModel.nextTurn(
+                                fCum, fCurv, 3000f, 0f);
+                check(far.direction == 1 && far.chevrons == 3
+                                && Math.abs(far.distanceM - 900f) < 1f,
+                        "v1.9.34 turn arrow far hairpin at 900m dist="
+                                + far.distanceM);
+                for (int i = 90; i < 102; i++) fCurv[i] = 0f;
+                for (int i = 140; i < 152; i++) fCurv[i] = -0.012f;
+                com.edrift.mt09gp.game.TurnArrowModel.Turn farFast =
+                        com.edrift.mt09gp.game.TurnArrowModel.nextTurn(
+                                fCum, fCurv, 3000f, 0f, 60f);
+                check(farFast.direction == -1
+                                && Math.abs(farFast.distanceM - 1400f) < 1f,
+                        "v1.9.34 turn arrow 1400m at speed dist="
+                                + farFast.distanceM);
+            }
+            // Gen2 eye (v1.9.34): same height across its length,
+            // no taper/taller-at-centre, mirrored.
             float[][] eyeR = BikeFactory.gen2EyeOutline(1);
             float[][] eyeL = BikeFactory.gen2EyeOutline(-1);
-            float innerH = eyeR[0][1] - eyeR[4][1];
+            float innerH = eyeR[0][1] - eyeR[3][1];
             float outerH = eyeR[1][1] - eyeR[2][1];
+            float midTop = (eyeR[0][1] + eyeR[1][1]) / 2f;
+            float midBot = (eyeR[3][1] + eyeR[2][1]) / 2f;
             boolean mirror = true;
             for (int i = 0; i < eyeR.length; i++)
                 mirror &= Math.abs(eyeR[i][0] + eyeL[i][0]) < 0.0001f
                         && Math.abs(eyeR[i][1] - eyeL[i][1]) < 0.0001f;
-            check(innerH > outerH * 2f && mirror
+            check(Math.abs(innerH - outerH) < 0.0001f
+                            && Math.abs(innerH - (midTop - midBot)) < 0.0001f
+                            && mirror
                             && GenerationRegistry.entry(2).headlight
-                                    .contains("trapezoid")
+                                    .contains("uniform-height")
                             && GenerationRegistry.entry(2).positionLights
                                     .contains("DRL strip")
                             && !BikeFactory.headlightRingPresent(2),
-                    "v1.9.33 gen2 trapezoid eyes innerH=" + innerH
+                    "v1.9.34 gen2 uniform-height eyes innerH=" + innerH
                             + " outerH=" + outerH);
+            check(GenerationRegistry.entry(3).headlight
+                            .contains("eyebrows/brow panel removed")
+                            && GenerationRegistry.entry(3).positionLights
+                                    .contains("eyebrow pipes removed"),
+                    "v1.9.34 gen3 eyebrows removed");
             try {
                 String hud = new String(java.nio.file.Files.readAllBytes(
                         java.nio.file.Paths.get("app/src/main/java/com/"

@@ -15,12 +15,31 @@ package com.edrift.mt09gp.game;
  * If the player is already in a corner, that corner is
  * reported at distance 0 so the arrow keeps pointing through
  * it instead of jumping to the next one.
+ *
+ * v1.9.34 (Justin: "The turn arrow is appearing too late"):
+ * lookahead is speed-scaled, 1000 m at a standstill rising to
+ * 1600 m at speed — well beyond braking distance for the
+ * sharpest corner (e.g. Phillip Island Honda) — so the next
+ * turn is shown continuously with its distance counting down,
+ * not only once it is near.
  */
 public final class TurnArrowModel {
     /** Curvature (1/m) that counts as a turn: radius under 400 m. */
     public static final float TURN_THRESHOLD = 0.0025f;
-    /** How far ahead (m) to look for the next turn. */
-    public static final float LOOKAHEAD_M = 450f;
+    /** Minimum lookahead (m): next turn shown from at least
+     *  this far out, even at a standstill. */
+    public static final float LOOKAHEAD_MIN_M = 1000f;
+    /** Maximum lookahead (m) at full speed. */
+    public static final float LOOKAHEAD_MAX_M = 1600f;
+
+    /** Speed-scaled lookahead: braking distance plus a large
+     *  margin, so the arrow is up long before the braking
+     *  zone at any speed. */
+    public static float lookaheadForSpeed(float speedMps) {
+        float v = Math.abs(speedMps);
+        return Math.min(LOOKAHEAD_MAX_M,
+                LOOKAHEAD_MIN_M + 8f * v);
+    }
     /** Peak search window (m) past the corner entry. */
     public static final float PEAK_WINDOW_M = 180f;
 
@@ -52,6 +71,14 @@ public final class TurnArrowModel {
      */
     public static Turn nextTurn(float[] cum, float[] curvature,
                                 float length, float s) {
+        return nextTurn(cum, curvature, length, s, 0f);
+    }
+
+    /** As above, with speed-scaled lookahead (m/s, sign ignored). */
+    public static Turn nextTurn(float[] cum, float[] curvature,
+                                float length, float s,
+                                float speedMps) {
+        float lookahead = lookaheadForSpeed(speedMps);
         Turn out = new Turn();
         if (cum == null || curvature == null || cum.length < 4
                 || curvature.length != cum.length || length <= 0f)
@@ -73,7 +100,7 @@ public final class TurnArrowModel {
             int i = (start + k) % n;
             float dist = cum[i] - ss;
             if (dist < 0f) dist += length;
-            if (dist > LOOKAHEAD_M && dir == 0) break;
+            if (dist > lookahead && dir == 0) break;
             float curv = curvature[i];
             if (dir == 0) {
                 if (Math.abs(curv) >= TURN_THRESHOLD) {

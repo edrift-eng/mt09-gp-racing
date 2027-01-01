@@ -978,9 +978,11 @@ public final class HudView extends View {
     }
 
     /**
-     * Upcoming-turn arrow (v1.9.33): top-centre pill below the
-     * position stack, 1-3 chevrons pointing the way the next
-     * turn goes (more = sharper) plus metres to the corner.
+     * Upcoming-turn arrow (v1.9.33; v1.9.34 speed-scaled
+     * 1000-1600 m lookahead after Justin reported it appearing
+     * too late): top-centre pill below the position stack,
+     * 1-3 chevrons pointing the way the next turn goes (more
+     * = sharper) plus metres to the corner, counting down.
      * Direction/severity from TurnArrowModel on the centreline
      * curvature; colour teal/amber/red by severity.
      */
@@ -989,7 +991,8 @@ public final class HudView extends View {
         com.edrift.mt09gp.game.TurnArrowModel.Turn turn =
                 com.edrift.mt09gp.game.TurnArrowModel.nextTurn(
                         game.track.cum, game.track.curvature,
-                        game.track.length, game.progress);
+                        game.track.length, game.progress,
+                        game.speed);
         if (turn.direction == 0) return;
         float pw = 34f * u, ph = 8f * u;
         float px = w / 2 - pw / 2, py = 33.5f * u;
