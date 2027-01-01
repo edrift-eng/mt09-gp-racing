@@ -1634,3 +1634,20 @@ both sides slightly more together"
   your_files/MT09-v1.9.37-gen2-headlight-old-vs-new-offline.png
 
 Headless tests: 2,628 PASS.
+
+## v1.9.38 (versionCode 57) — Gen2 headlight more V, eyes closer again
+
+Justin: "Make it a bit more v shaped again and slightly
+closer together again please"
+
+- Same increment again: Gen2 eye inner-end drop 30mm ->
+  41mm pre-scale (V rotation 11deg -> 15deg), each eye a
+  further 12mm pre-scale closer to the centreline
+  (inner x 0.026 -> 0.014, outer 0.183 -> 0.171);
+  projectors, outer LEDs, slats, brow ridges and DRL
+  strips follow. 107mm headlight height and uniform
+  eye height kept. Other generations untouched.
+- Proof render (offline, flat-lit):
+  your_files/MT09-v1.9.38-gen2-headlight-old-vs-new-offline.png
+
+Headless tests: 2,628 PASS.

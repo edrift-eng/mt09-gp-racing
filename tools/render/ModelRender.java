@@ -257,7 +257,7 @@ public class ModelRender {
         System.out.println("sp " + f.getPath());
     }
 
-    /** Gen2/Gen3 headlight front + three-quarter (v1.9.37 Gen2
+    /** Gen2/Gen3 headlight front + three-quarter (v1.9.38 Gen2
      *  headlight stronger V, eyes closer). Offline flat-lit render of
      *  the shipped mesh; does not prove in-game GL/PBR/bloom. */
     static void renderHeadlight(int gen, String out) throws Exception {
@@ -269,7 +269,7 @@ public class ModelRender {
         g.fillRect(0, 0, sheet.getWidth(), sheet.getHeight());
         g.setColor(java.awt.Color.WHITE);
         g.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 30));
-        g.drawString("GEN " + gen + " HEADLIGHT v1.9.37 - OFFLINE RENDER (flat-lit, not in-game GL)", 24, 34);
+        g.drawString("GEN " + gen + " HEADLIGHT v1.9.38 - OFFLINE RENDER (flat-lit, not in-game GL)", 24, 34);
         Scene s = bikeScene(gen, 0, false);
         drawInto(sheet, render(s, W, H, new float[]{0f, 0.96f, -1.45f},
                 new float[]{0, 0.90f, -0.55f}, 38), 0, 44 + labelH);
@@ -280,7 +280,7 @@ public class ModelRender {
         g.drawString("THREE-QUARTER", W + 24, 44 + 36);
         g.dispose();
         File f = out.endsWith(".png") ? new File(out)
-                : new File(out, "MT09-v1.9.37-gen" + gen
+                : new File(out, "MT09-v1.9.38-gen" + gen
                         + "-headlight-offline.png");
         if (f.getParentFile() != null) f.getParentFile().mkdirs();
         ImageIO.write(sheet, "png", f);
