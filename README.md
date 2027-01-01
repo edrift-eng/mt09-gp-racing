@@ -5,6 +5,8 @@ No WebView, no game-engine export: a custom Java + OpenGL ES 3 engine,
 native sensor steering, fully synthesised CP3 engine audio, and a packaged
 Eurobeat soundtrack rendered offline as audio files.
 
+> Clone note: binary assets are stored base64 (see ASSETS.md). After cloning run `python3 decode-assets.py` to restore them.
+
 ## Circuits
 
 - **Phillip Island** (Australia) — OSM-derived centreline/elevation/coastline,
@@ -1472,15 +1474,17 @@ Headless tests: 2,594 PASS.
 
 Headless tests: 2,607 PASS.
 
----
+## v1.9.30 (versionCode 49) — HUD cleanup, fuel removed
 
-## Cloning this repository: restore binary assets first
+Justin: "Remove it. Also remove that debugging text. Maybe remove
+the fuel details and concept as I don't understand how it would
+impact anything in a short 3 lap race"
 
-Binary assets (audio, textures, Gen 4 model) are committed as base64
-text because the push route only accepted UTF-8 files. After cloning,
-run `python3 decode-assets.py` to restore and checksum-verify them
-before building. See `ASSETS.md`.
+- Sector delta bar removed (numeric S-sector delta kept in HUD line).
+- DBG debug text removed from HUD (internal diagnostics retained).
+- Fuel concept removed entirely: no HUD litres, consumption,
+  engine limp factor or pit-for-fuel. Pit stop remains for fresh
+  tyres; tyre wear kept. Authentic cluster fuel gauge retained as
+  dash detail only.
 
-Standing instruction from Justin (2027-01-01): "Push new builds
-automatically" — each new build is pushed to this repository after
-delivery without asking (write approvals still apply).
+Headless tests: 2,608 PASS.

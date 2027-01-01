@@ -3096,7 +3096,7 @@ public class HeadlessTest {
                 check(com.edrift.mt09gp.game.BikeSetup.decode(
                         su.encode()).gearing == su.gearing,
                         "v1.9.23 setup persistence round-trip");
-                // 5 dynamic weather/wear/fuel/pit
+                // 5 dynamic weather/wear/pit (fuel removed v1.9.30)
                 com.edrift.mt09gp.game.RaceConditions rc =
                         new com.edrift.mt09gp.game.RaceConditions();
                 rc.reset(GameState.Weather.SUNNY, false);
@@ -3106,17 +3106,17 @@ public class HeadlessTest {
                     nw = rc.update(0.1f, GameState.Weather.SUNNY, false,
                             50f, 1f, 0.2f, 1.55f);
                 check(nw != null && nw != GameState.Weather.SUNNY
-                        && rc.tyreWear > 0 && rc.fuelLitres < 14f,
-                        "v1.9.23 dynamic weather + wear + fuel burn");
+                        && rc.tyreWear > 0,
+                        "v1.9.30 dynamic weather + tyre wear, no fuel");
                 rc.pitArmed = true;
                 check(rc.tryPit(0.02f, 10f) && rc.pitTimer > 0,
                         "v1.9.23 pit triggers slow on start straight");
                 for (int i = 0; i < 80; i++)
                     rc.update(0.1f, GameState.Weather.SUNNY, true,
                             0f, 0f, 0f, 1f);
-                check(rc.tyreWear == 0 && rc.fuelLitres > 13.9f
-                        && rc.pitStops == 1,
-                        "v1.9.23 pit stop resets wear/fuel");
+                check(rc.tyreWear == 0 && rc.pitStops == 1
+                        && !rc.needsPit(),
+                        "v1.9.30 pit stop resets tyre wear only");
                 // 6 replay playback through GameState
                 GameState rp = racing();
                 rp.lastLapRecording = gl;
@@ -3425,6 +3425,10 @@ public class HeadlessTest {
                             && hud.contains("drawRaceTab")
                             && hud.contains("drawSettingsTab"),
                             "v1.9.27 shipped menu uses responsive layout");
+                    check(!hud.contains("DBG lat")
+                            && !hud.contains("FUEL %")
+                            && !hud.contains("live sector delta bar"),
+                            "v1.9.30 HUD no DBG/fuel/delta bar");
                 } catch (Exception e) {
                     check(false, "v1.9.27 wiring readable: " + e);
                 }

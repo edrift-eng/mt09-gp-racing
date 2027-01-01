@@ -981,10 +981,10 @@ public final class HudView extends View {
         }
         if (game.phase == GameState.Phase.RACE) {
             text(c, String.format(Locale.US,
-                    "%s  WEAR %d%%  FUEL %.1fL  S%d %+.2f",
+                    "%s  WEAR %d%%  S%d %+.2f",
                     game.weather.name(),
                     Math.round(game.conditions.tyreWear * 100f),
-                    game.conditions.fuelLitres, game.currentSector + 1,
+                    game.currentSector + 1,
                     game.sectorDelta),
                     w / 2, 26.5f * u, 2.8f * u,
                     game.conditions.needsPit() ? 0xFFFF7043 : 0xFFDCE8F5,
@@ -994,15 +994,6 @@ public final class HudView extends View {
                         0xFFFFC400, Paint.Align.CENTER, true, false);
             button(c, w - 13.5f * u, 51f * u, 11f * u, 7.5f * u,
                     "RW " + game.rewindUses, false, game.rewindUses > 0);
-            // live sector delta bar
-            float dw = 34f * u;
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0x880B0F16);
-            c.drawRect(w / 2 - dw / 2, 35f * u, w / 2 + dw / 2, 38f * u, paint);
-            float df = GameState.clamp(game.sectorDelta / 3f, -1f, 1f);
-            paint.setColor(df <= 0 ? 0xFF35E0C8 : 0xFFFF5544);
-            float dx0 = df <= 0 ? w / 2 + df * dw / 2 : w / 2;
-            c.drawRect(dx0, 35f * u, dx0 + Math.abs(df) * dw / 2, 38f * u, paint);
             if (game.cornerFeedbackEnabled
                     && game.cornerFeedback.messageTimer > 0) {
                 panel(c, w * 0.36f, h * 0.62f, w * 0.28f, 11f * u,
@@ -1030,13 +1021,6 @@ public final class HudView extends View {
         }
         if (game.offTrack && game.phase == GameState.Phase.RACE) {
             text(c, "OFF TRACK", w / 2, 24f * u, 4f * u, 0xFFFFC400, Paint.Align.CENTER, true, false);
-            // Diagnostic data in any screenshot of the symptom (v1.9.3).
-            text(c, String.format(Locale.US,
-                    "DBG lat %.1f dist %.1f py %.1f road %.1f s %.0f",
-                    game.lateral, game.debugDist, game.py,
-                    game.debugRoadY, game.debugS),
-                    w / 2, 28.5f * u, 2.6f * u, 0xFFBFE3FF,
-                    Paint.Align.CENTER, false, false);
         }
         // Track-change toast (v1.9.12).
         if (game.musicEnabled && game.musicTitleTimer > 0f

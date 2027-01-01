@@ -722,8 +722,7 @@ public final class GameState {
         dyn.exhaustBoost = com.edrift.mt09gp.audio.EngineAudioModel.torqueBoost(exhaust);
         dyn.setupGrip = 1f; // compound/wear already in mu above
         dyn.setupBrake = setup().brakeFactor();
-        dyn.setupDrive = setup().driveFactor()
-                * conditions.fuelEngineFactor();
+        dyn.setupDrive = setup().driveFactor();
         dyn.setupBiasShift = setup().frontBiasShift();
         dyn.setupDamping = setup().suspensionDampingScale();
         if (conditions.pitTimer > 0) { throttle = 0f; }
