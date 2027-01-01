@@ -225,3 +225,41 @@ Registry Gen4 headlight/position-light entries updated.
 - Graphics: denser foliage/hedgerows, existing baked contact-shadow
   lightmap-style grounding retained; true baked lightmaps deferred
   (dynamic weather/time would fight them).
+
+## Track shape audit (v1.9.41, 2027-01-01)
+
+Justin asked for track map shapes checked against official maps.
+Method: signed-area direction on a north-up map (+x east, +z south;
+positive shoelace = clockwise), bounding-box proportions, corner
+sequence/direction, start/finish position, length vs published.
+
+| Circuit | Official | Before | Verdict / fix |
+|---|---|---|---|
+| Phillip Island | 4.448 km, CCW, 7L/5R (MotoGP) | OSM centreline | OK, unchanged |
+| Mugello | 5.245 km, CW, 9R/6L (MotoGP) | OSM centreline | OK, unchanged |
+| Silverstone | 5.891 km, CW, 18 turns | OSM centreline | OK, unchanged |
+| Laguna Seca | 3.602 km, CCW, 11 turns | OSM centreline | OK, unchanged |
+| Bathurst | 6.213 km, anti-clockwise, 23 turns | generic spline, labelled clockwise, near-square bbox | REBUILT from OSM named road segments (Pit/Mountain/Conrod Straights, Cutting, Esses, Chase...); tall N-S loop 1341x2169 m, CCW |
+| Sepang | 5.543 km, clockwise, 15 turns, twin straights + T15 hairpin | generic spline running counter-clockwise (mirrored) | REBUILT from OSM raceway ways; CW, 1161x947 m, twin straights present |
+| Jerez | 4.423 km (motorcycle), clockwise, 13 turns 8R/5L (MotoGP) | generic spline running counter-clockwise (mirrored) | REBUILT from OSM raceway ways (motorcycle layout, no Senna chicane); CW |
+| Assen | 4.542 km, clockwise, 18 corners 12R/6L (MotoGP) | generic spline running counter-clockwise (mirrored) | REBUILT from OSM TT Circuit way 359172905; CW |
+
+OSM raw chain lengths vs published: Bathurst 6190.8/6213 (-0.36%),
+Sepang 5541.7/5543, Jerez 4425.5/4423, Assen 4556.2/4542 (+0.31%);
+uniform scale to published length, shapes undistorted. Elevation
+remains a modelled profile. Corner anchors are named-segment /
+published-distance approximations (+-100 m). Pit sides corrected:
+Sepang left, Assen right. Fallback silhouettes in TrackData updated
+to downsampled real shapes. Fictional sponsor signage retained.
+
+Sources: MotoGP circuit specs (Phillip Island
+https://resources.motogp.com/files/results/2024/AUS/CircuitInformation.pdf,
+Mugello https://resources.motogp.com/files/results/2026/ITA/CircuitInformation.pdf,
+Jerez https://www.motogp.com/en/calendar/2027/event/espana/a86a970e-bcb1-4f61-a401-6a1d440537a3,
+Assen https://www.motogp.com/en/calendar/2026/event/netherlands/47c25c37-d307-4d45-b1ed-b1cb5e811975?tab=overview);
+Silverstone https://gridpedia.org/circuits/silverstone/ ;
+Laguna Seca https://racetrackwiki.com/tracks/weathertech-raceway-laguna-seca/ ;
+Bathurst http://contourmaps.app/circuits/mount-panorama ;
+Sepang https://en.wikipedia.org/wiki/Petronas_Sepang_International_Circuit .
+Geometry: OpenStreetMap contributors, ODbL 1.0.
+Proof (offline): your_files/MT09-v1.9.41-track-shapes-offline.png

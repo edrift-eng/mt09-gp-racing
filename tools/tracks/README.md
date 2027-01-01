@@ -104,3 +104,11 @@ not distorted.
   names; no logo artwork is included.
 - Track width is a single nominal value per circuit; real width varies
   (e.g. Phillip Island ~10–13 m, Silverstone ~12–17 m).
+
+## v1.9.41 shape audit
+
+Bathurst/Sepang/Jerez/Assen added to the OSM generator after an
+audit found their v1.9.23 splines generic and Sepang/Jerez/Assen
+mirrored (counter-clockwise vs official clockwise). All eight
+circuits are now OSM centrelines scaled to published length.
+See docs/AUDIT.md for per-track verdicts and sources.

@@ -1698,3 +1698,20 @@ weather mode with trackside lighting.
 - Proof render (offline): your_files/MT09-v1.9.40-sky-night-offline.png
 
 Headless tests: 2,634 PASS.
+
+## v1.9.41 (versionCode 60) — track shape audit/fix
+
+Justin: check track map shapes against official maps, fix if wrong.
+Phillip Island/Mugello/Silverstone/Laguna Seca were already OSM
+centrelines and correct. Bathurst/Sepang/Jerez/Assen were generic
+v1.9.23 splines; Sepang/Jerez/Assen actually ran counter-clockwise
+(mirrored vs official clockwise) and Bathurst was mislabelled.
+All four rebuilt from OpenStreetMap centrelines (ODbL) in
+tools/tracks/generate_tracks.py, scaled to published lengths
+(6.213/5.543/4.423/4.542 km), correct directions, corner
+names/directions, pit sides (Sepang left, Assen right), fictional
+signage kept, fallback silhouettes updated. Detail + sources in
+docs/AUDIT.md. Proof (offline):
+your_files/MT09-v1.9.41-track-shapes-offline.png
+
+Headless tests: 2,636 PASS.

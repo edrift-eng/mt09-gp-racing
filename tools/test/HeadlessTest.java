@@ -3177,7 +3177,7 @@ public class HeadlessTest {
                         "v1.9.23 haptics/gyro/perf defaults");
                 // 7 new circuits: length, corners, clearance, crowd
                 String[] newIds = {"bathurst", "sepang", "jerez", "assen"};
-                float[] newPit = {1f, 1f, 1f, -1f};
+                float[] newPit = {1f, -1f, 1f, 1f};
                 for (int idx = 0; idx < newIds.length; idx++) {
                     TrackData rt = realTrack(newIds[idx]);
                     rt.theme = TrackData.THEMES[idx + 4];
@@ -4031,6 +4031,51 @@ public class HeadlessTest {
                         "v1.9.40 sunny sky + beam + night wiring");
             } catch (Exception e) {
                 check(false, "v1.9.40 wiring readable: " + e);
+            }
+
+            // v1.9.41 track-shape audit: signed area (x east, z south)
+            // >0 = clockwise on a north-up map; Bathurst/PI/Laguna CCW,
+            // Sepang/Jerez/Assen/Mugello/Silverstone CW (official).
+            try {
+                String[] ids41 = {"phillip_island", "mugello",
+                        "silverstone", "laguna_seca", "bathurst",
+                        "sepang", "jerez", "assen"};
+                boolean[] cw41 = {false, true, true, false,
+                        false, true, true, true};
+                boolean ok41 = true; StringBuilder sb41 = new StringBuilder();
+                for (int i = 0; i < ids41.length; i++) {
+                    TrackData rt = realTrack(ids41[i]);
+                    double area = 0; float minX = 1e9f, maxX = -1e9f;
+                    float minZ = 1e9f, maxZ = -1e9f;
+                    for (int k = 0; k < rt.count(); k++) {
+                        int n = (k + 1) % rt.count();
+                        area += (double) rt.x[k] * rt.z[n]
+                                - (double) rt.x[n] * rt.z[k];
+                        minX = Math.min(minX, rt.x[k]);
+                        maxX = Math.max(maxX, rt.x[k]);
+                        minZ = Math.min(minZ, rt.z[k]);
+                        maxZ = Math.max(maxZ, rt.z[k]);
+                    }
+                    boolean cw = area > 0;
+                    sb41.append(ids41[i]).append(cw ? "=CW " : "=CCW ");
+                    if (cw != cw41[i]) ok41 = false;
+                    // Bathurst is a tall north-south loop; Sepang wide.
+                    if (ids41[i].equals("bathurst")
+                            && (maxZ - minZ) < 1.4f * (maxX - minX)) ok41 = false;
+                    if (ids41[i].equals("sepang")
+                            && (maxX - minX) < 1.1f * (maxZ - minZ)) ok41 = false;
+                    String text = new String(java.nio.file.Files
+                            .readAllBytes(java.nio.file.Paths.get(
+                            "app/src/main/assets/tracks/" + ids41[i]
+                                    + ".json")), "UTF-8");
+                    if (!text.contains("\"direction\": \""
+                            + (cw41[i] ? "clockwise" : "counter_clockwise")
+                            + "\"")) ok41 = false;
+                }
+                check(ok41, "v1.9.41 track shapes direction/proportions "
+                        + sb41);
+            } catch (Exception e) {
+                check(false, "v1.9.41 shape audit readable: " + e);
             }
         System.out.println(failures == 0 ? "ALL PASS" : failures + " FAILURES");
         if (failures > 0) System.exit(1);

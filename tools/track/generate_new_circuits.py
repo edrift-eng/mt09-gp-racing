@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Generate Bathurst/Sepang/Jerez/Assen centreline assets (v1.9.23).
+"""SUPERSEDED v1.9.41: shapes rebuilt from OSM in tools/tracks/.
+Do not run - would overwrite accurate centrelines with generic splines.
+
+Generate Bathurst/Sepang/Jerez/Assen centreline assets (v1.9.23).
 
 Original spline layouts modelled on each circuit's published length,
 corner sequence and elevation character (not surveyed/OSM data).
